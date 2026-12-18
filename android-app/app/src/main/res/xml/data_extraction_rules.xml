@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (API 31+). The rest of the app data IS backed up (so there is a backup
+     that triggers onRestoreFinished); sensitive data stays out. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- DataStore = session (sessionToken) + server URL. Never in the backup:
+             if it traveled, the restore would "look like" Zero-Tap without being it. -->
+        <exclude domain="file" path="datastore/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/" />
+    </device-transfer>
+</data-extraction-rules>
