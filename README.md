@@ -53,7 +53,9 @@ cd local-server
 ./gradlew run
 ```
 
-It listens on `0.0.0.0:8080` and prints every request and response. Optional environment variables: `PORT`, `RP_ID`, `RP_NAME`.
+It listens on `0.0.0.0:8080` and prints every request and response. Optional environment variables: `PORT`, `RP_ID`, `RP_NAME`, `DEMO_USERS`.
+
+**Users.** There is no separate sign-up step: the first sign-in with a new username creates the account, and later sign-ins need the same password. The server also creates a demo user at startup, so you can sign in right away with `demo` / `demo`. Set `DEMO_USERS="alice:pw1,bob:pw2"` to seed other users, or `DEMO_USERS=""` to seed none. Users live in memory only, so a restart or `POST /auth/reset` removes them (signing in again re-creates the account).
 
 ### 2. Run the app
 

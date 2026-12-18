@@ -23,7 +23,7 @@ Reference for the demo server in `local-server/`. Every response shown below was
 | Base URL (emulator) | `http://10.0.2.2:8080` |
 | Base URL (physical device over USB) | `http://localhost:8080` after `adb reverse tcp:8080 tcp:8080` |
 | Base URL (PC itself) | `http://localhost:8080` |
-| Port / RP settings | Environment variables `PORT` (default `8080`), `RP_ID` (default `localhost`), `RP_NAME` (default `ZeroTap Local Demo`) |
+| Port / RP settings | Environment variables `PORT` (default `8080`), `RP_ID` (default `localhost`), `RP_NAME` (default `ZeroTap Local Demo`), `DEMO_USERS` (default `demo:demo`; format `user:password,user2:password2`; empty means none) |
 | Request body | JSON. Send `Content-Type: application/json` on every `POST`. |
 | Response body | JSON (`application/json`) |
 | Authentication | Only `GET /auth/restore-credential/options` and `POST /auth/restore-credential` need a header: `Authorization: Bearer <sessionToken>`. Everything else is open, including the debug endpoints. |
@@ -70,7 +70,7 @@ Health check. Handy to confirm the emulator can reach the server.
 
 ## `POST /auth/login`
 
-Manual sign-in. **The first login for a username creates the user** with that password; later logins must use the same password. Usernames are matched case-insensitively and trimmed. Every call creates a new session.
+Manual sign-in, and also the only way to sign up. **The first login for a username creates the user** with that password; later logins must use the same password. At startup the server pre-creates the users in `DEMO_USERS` (default `demo` / `demo`). Usernames are matched case-insensitively and trimmed. Every call creates a new session.
 
 **Headers**
 

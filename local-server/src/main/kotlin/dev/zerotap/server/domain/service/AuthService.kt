@@ -26,6 +26,11 @@ class AuthService(
         return LoginResult(user, sessions.create(user.userId))
     }
 
+    /** Creates the user if it does not exist yet. An existing user keeps its password. Used at startup. */
+    fun seedUser(username: String, password: String) {
+        users.getOrCreate(username, sha256(password))
+    }
+
     /** Resolves a session token to its user, or throws `unauthorized`. */
     fun requireUser(token: String?): User =
         token?.let { sessions.userIdFor(it) }?.let { users.findById(it) }

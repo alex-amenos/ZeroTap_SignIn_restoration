@@ -50,6 +50,8 @@ fun Application.module() {
     val restoreService = RestoreCredentialService(users, sessions, credentials, challenges, config)
     val debugService = DebugService(users, sessions, credentials, challenges)
 
+    config.demoUsers.forEach { authService.seedUser(it.username, it.password) }
+
     install(ContentNegotiation) {
         json(Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true })
     }
@@ -72,5 +74,8 @@ fun Application.module() {
         debugRoutes(debugService)
     }
 
+    if (config.demoUsers.isNotEmpty()) {
+        environment.log.info("Demo users (username / password): " + config.demoUsers.joinToString { "${it.username} / ${it.password}" })
+    }
     environment.log.info("ZeroTap local server ready — rpId='${config.rpId}'. Emulator: http://10.0.2.2:8080")
 }

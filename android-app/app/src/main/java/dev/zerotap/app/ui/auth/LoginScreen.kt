@@ -78,6 +78,7 @@ fun LoginScreen(
             value = state.username,
             onValueChange = { onIntent(AuthIntent.UsernameChanged(it)) },
             label = { Text("Username") },
+            supportingText = { Text("New username? Signing in creates the account. Default demo user: demo / demo") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
