@@ -3,22 +3,22 @@ package dev.zerotap.server
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.Serializable
 
-// ---------- DTOs de la API ----------
+// ---------- API DTOs ----------
 
 @Serializable
 data class LoginRequest(val username: String, val password: String)
 
-/** Respuesta común de login manual y de restore-login. */
+/** Common response of manual login and restore-login. */
 @Serializable
 data class SessionResponse(
     val userId: String,
     val username: String,
     val sessionToken: String,
-    /** Solo informativo: cómo se validó la credencial (ver CredentialVerifier). */
+    /** Informational only: how the credential was validated (see CredentialVerifier). */
     val verification: String? = null,
 )
 
-/** `registrationResponseJson` = CreateRestoreCredentialResponse.responseJson del cliente. */
+/** `registrationResponseJson` = CreateRestoreCredentialResponse.responseJson from the client. */
 @Serializable
 data class RegisterRestoreCredentialRequest(val registrationResponseJson: String)
 
@@ -29,7 +29,7 @@ data class RegisterRestoreCredentialResponse(
     val publicKeyStored: Boolean,
 )
 
-/** `authenticationResponseJson` = RestoreCredential.authenticationResponseJson del cliente. */
+/** `authenticationResponseJson` = RestoreCredential.authenticationResponseJson from the client. */
 @Serializable
 data class RestoreLoginRequest(val authenticationResponseJson: String)
 
@@ -58,7 +58,7 @@ data class DebugSnapshot(
     val pendingChallenges: Int,
 )
 
-// ---------- Modelo interno ----------
+// ---------- Internal model ----------
 
 class ApiException(
     val status: HttpStatusCode,
@@ -67,7 +67,7 @@ class ApiException(
 ) : RuntimeException(message)
 
 data class ServerConfig(
-    /** rpId que se anuncia en las opciones WebAuthn. */
+    /** rpId announced in the WebAuthn options. */
     val rpId: String,
     val rpName: String,
 ) {

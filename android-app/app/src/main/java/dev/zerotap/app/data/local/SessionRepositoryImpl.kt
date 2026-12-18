@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-// Archivo: files/datastore/session.preferences_pb  → excluido del backup (ver data_extraction_rules.xml).
+// File: files/datastore/session.preferences_pb  → excluded from the backup (see data_extraction_rules.xml).
 private val Context.sessionDataStore: DataStore<Preferences> by preferencesDataStore(name = "session")
 
 class SessionRepositoryImpl(context: Context) : SessionRepository {

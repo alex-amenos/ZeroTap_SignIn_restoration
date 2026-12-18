@@ -23,16 +23,16 @@ import kotlinx.coroutines.CancellationException
 import java.io.File
 
 /**
- * Helper de Restore Credentials sobre androidx.credentials.
+ * Restore Credentials helper on top of androidx.credentials.
  *
- * REQUISITOS (doc oficial "Implement Restore Credentials"):
+ * REQUIREMENTS (official doc "Implement Restore Credentials"):
  *  - androidx.credentials:credentials(+ -play-services-auth) >= 1.5.0
- *  - Android 9 (API 28)+ y Google Play services >= 24.22 (242200000)
- *  - En pruebas: imagen "Google Play", cuenta Google y bloqueo de pantalla (PIN/patrón/contraseña);
- *    sin ellos createCredential(cloud) lanza E2eeUnavailableException.
+ *  - Android 9 (API 28)+ and Google Play services >= 24.22 (242200000)
+ *  - For testing: "Google Play" image, Google account and screen lock (PIN/pattern/password);
+ *    without them createCredential(cloud) throws E2eeUnavailableException.
  *
- * Se usa applicationContext: las Restore Credentials no muestran UI, así que no hace falta una
- * Activity (y permite llamarlo desde BackupAgent.onRestoreFinished).
+ * applicationContext is used: Restore Credentials show no UI, so no
+ * Activity is needed (and it can be called from BackupAgent.onRestoreFinished).
  */
 class RestoreCredentialManager(
     context: Context,
@@ -49,7 +49,7 @@ class RestoreCredentialManager(
             val response = try {
                 credentialManager.createCredential(context, CreateRestoreCredentialRequest(requestJson))
             } catch (e: E2eeUnavailableException) {
-                // Sin backup en la nube / sin bloqueo de pantalla → solo restauración device-to-device.
+                // No cloud backup / no screen lock → device-to-device restore only.
                 logs.w(TAG, "E2EE cloud unavailable → retrying with isCloudBackupEnabled=false (D2D)")
                 credentialManager.createCredential(
                     context,
@@ -66,7 +66,7 @@ class RestoreCredentialManager(
             logs.e(TAG, "Provider unavailable (Play services < 24.22?): ${e.message}")
             Result.failure(AuthError.CredentialUnavailable(e))
         } catch (e: Exception) {
-            // Incluye CreateRestoreCredentialDomException, IllegalArgumentException (requestJson/user.id inválido), etc.
+            // Includes CreateRestoreCredentialDomException, IllegalArgumentException (invalid requestJson/user.id), etc.
             logs.e(TAG, "createCredential failed: ${e::class.java.simpleName}: ${e.message}")
             Result.failure(AuthError.Credential(e))
         }
@@ -76,7 +76,7 @@ class RestoreCredentialManager(
     override suspend fun get(authenticationJson: String): Result<String> {
         logs.d(TAG, "getCredential(GetRestoreCredentialOption)")
         return try {
-            // IMPORTANTE: GetRestoreCredentialOption NO se puede combinar con otras CredentialOption
+            // IMPORTANT: GetRestoreCredentialOption CANNOT be combined with other CredentialOption
             // (IllegalArgumentException).
             val request = GetCredentialRequest(listOf(GetRestoreCredentialOption(authenticationJson)))
             val response = credentialManager.getCredential(context, request)
@@ -105,7 +105,7 @@ class RestoreCredentialManager(
     override suspend fun clear(): Result<Unit> {
         logs.d(TAG, "clearCredentialState(TYPE_CLEAR_RESTORE_CREDENTIAL)")
         return try {
-            // 1) estado de sesión del proveedor activo  2) la Restore Credential en sí
+            // 1) the active provider's session state  2) the Restore Credential itself
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
             credentialManager.clearCredentialState(
                 ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL),
@@ -121,9 +121,9 @@ class RestoreCredentialManager(
         }
     }
 
-    // ---------------------------------------------------------------- marcador
-    // En noBackupFilesDir a propósito: NO debe copiarse con Auto Backup (si se restaurase, el
-    // dispositivo nuevo creería que ya sincronizó la credencial).
+    // ---------------------------------------------------------------- marker
+    // In noBackupFilesDir on purpose: it must NOT be copied by Auto Backup (if it were restored, the
+    // new device would believe it already synced the credential).
     override fun markSynced() {
         runCatching { syncMarker().writeText(System.currentTimeMillis().toString()) }
     }

@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zerotap.app.ui.theme.ZeroTapTheme
 import org.koin.androidx.compose.koinViewModel
 
-/** STATEFUL: conecta ViewModel ↔ UI. Aquí se dispara el intento automático de Zero-Tap. */
+/** STATEFUL: connects ViewModel ↔ UI. The automatic Zero-Tap attempt is triggered here. */
 @Composable
 fun LoginRoute(
     modifier: Modifier = Modifier,
@@ -37,7 +37,7 @@ fun LoginRoute(
     LoginScreen(state = state, onIntent = viewModel::onIntent, modifier = modifier)
 }
 
-/** STATELESS: solo pinta el estado y emite intents (fácil de previsualizar y testear). */
+/** STATELESS: only renders the state and emits intents (easy to preview and test). */
 @Composable
 fun LoginScreen(
     state: AuthState,

@@ -13,11 +13,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
 
 /**
- * Raíz de la UI. No usa Navigation: la pantalla visible se deriva de `state.session`
- * (null → Login, != null → Home). Los Effects (Snackbars) se consumen UNA sola vez aquí.
+ * UI root. Does not use Navigation: the visible screen is derived from `state.session`
+ * (null → Login, != null → Home). Effects (Snackbars) are consumed exactly ONCE here.
  *
- * LoginRoute y HomeRoute piden `koinViewModel()`: ambos obtienen la MISMA instancia
- * porque comparten el ViewModelStoreOwner (la Activity).
+ * LoginRoute and HomeRoute request `koinViewModel()`: both get the SAME instance
+ * because they share the ViewModelStoreOwner (the Activity).
  */
 @Composable
 fun AppRoot(viewModel: AuthViewModel = koinViewModel()) {

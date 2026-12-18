@@ -1,5 +1,5 @@
-// Servidor local de demo para Zero-Tap Sign-In (Restore Credentials).
-// Requiere JDK 17+.  Arranque:  ./gradlew run
+// Local demo server for Zero-Tap Sign-In (Restore Credentials).
+// Requires JDK 17+.  Start:  ./gradlew run
 plugins {
     kotlin("jvm") version "2.1.0"
     kotlin("plugin.serialization") version "2.1.0"

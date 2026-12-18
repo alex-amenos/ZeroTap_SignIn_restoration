@@ -11,7 +11,7 @@ data class Session(
     val authMethod: AuthMethod,
 )
 
-/** Resultado de un login manual: la sesión es válida aunque falle guardar la Restore Credential. */
+/** Result of a manual login: the session is valid even if saving the Restore Credential fails. */
 data class SignInOutcome(
     val session: Session,
     val restoreCredentialError: AuthError?,
@@ -27,15 +27,15 @@ data class LogEntry(
     val message: String,
 )
 
-/** Errores tipados de red y de CredentialManager (se propagan dentro de kotlin.Result). */
+/** Typed network and CredentialManager errors (propagated inside kotlin.Result). */
 sealed class AuthError(message: String, cause: Throwable? = null) : Exception(message, cause) {
     class Network(cause: Throwable) : AuthError("Sin conexión con el servidor: ${cause.message}", cause)
     class Server(val code: Int, val body: String) : AuthError("Servidor respondió $code: $body")
 
-    /** No hay Restore Credential en este dispositivo (NoCredentialException). */
+    /** No Restore Credential on this device (NoCredentialException). */
     class NoRestoreCredential : AuthError("No hay Restore Credential en este dispositivo")
 
-    /** Sin Google Play services adecuado (<24.22) o proveedor no disponible. */
+    /** No suitable Google Play services (<24.22) or provider unavailable. */
     class CredentialUnavailable(cause: Throwable) :
         AuthError("Credential Manager / Play services no disponible: ${cause.message}", cause)
 

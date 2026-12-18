@@ -24,7 +24,7 @@ class AuthViewModel(
     private var started = false
 
     init {
-        // Los logs viven en un repositorio; aquí solo se reflejan en el estado.
+        // Logs live in a repository; here they are only mirrored into the state.
         viewModelScope.launch { logs.entries.collect { list -> reduce { copy(logs = list) } } }
     }
 
@@ -42,12 +42,12 @@ class AuthViewModel(
         }
     }
 
-    // ------------------------------------------------------------------ arranque
+    // ------------------------------------------------------------------ startup
     private fun onAppStarted() {
-        if (started) return // evita repetir tras recomposición / cambio de configuración
+        if (started) return // avoids repeating after recomposition / configuration change
         started = true
         viewModelScope.launch {
-            val url = sessions.serverUrl() // suspend: fuera del lambda de reduce
+            val url = sessions.serverUrl() // suspend: outside the reduce lambda
             reduce { copy(serverUrl = url) }
             val local = sessions.currentSession()
             if (local != null) {
@@ -77,7 +77,7 @@ class AuthViewModel(
             }
     }
 
-    // ------------------------------------------------------------------ login manual
+    // ------------------------------------------------------------------ manual login
     private fun onSignIn() {
         val s = state.value
         if (s.isBusy) return
@@ -119,7 +119,7 @@ class AuthViewModel(
         }
     }
 
-    // ------------------------------------------------------------------ ajustes
+    // ------------------------------------------------------------------ settings
     private fun onServerUrlChanged(value: String) {
         reduce { copy(serverUrl = value) }
         viewModelScope.launch { sessions.setServerUrl(value) }

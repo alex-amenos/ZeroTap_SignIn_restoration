@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- Todo el tráfico en claro prohibido… -->
+    <!-- All cleartext traffic forbidden… -->
     <base-config cleartextTrafficPermitted="false" />
 
-    <!-- …salvo el servidor local de desarrollo.
-         10.0.2.2  = loopback del PC visto desde el emulador.
-         localhost = útil con `adb reverse tcp:8080 tcp:8080` en dispositivo físico por USB.
-         Si pruebas por Wi-Fi con la IP del PC (p. ej. 192.168.1.50), añádela aquí. -->
+    <!-- …except the local development server.
+         10.0.2.2  = the PC's loopback as seen from the emulator.
+         localhost = useful with `adb reverse tcp:8080 tcp:8080` on a physical device over USB.
+         If you test over Wi-Fi with the PC's IP (e.g. 192.168.1.50), add it here. -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
         <domain includeSubdomains="false">localhost</domain>

@@ -24,14 +24,14 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
-/** Cliente Ktor + API remota. La URL base se lee del DataStore en cada llamada. */
+/** Ktor client + remote API. The base URL is read from DataStore on every call. */
 val networkModule = module {
     single {
         HttpClient(OkHttp) {
             install(ContentNegotiation) {
                 json(Json { ignoreUnknownKeys = true; encodeDefaults = true })
             }
-            // Ktor 3: sin HttpTimeout explícito usa los del motor OkHttp (10 s).
+            // Ktor 3: without an explicit HttpTimeout it uses the OkHttp engine's (10 s).
         }
     }
     single {
@@ -40,7 +40,7 @@ val networkModule = module {
     }
 }
 
-/** Repositorios y persistencia. */
+/** Repositories and persistence. */
 val dataModule = module {
     single<LogRepository> { InMemoryLogRepository() }
     single<SessionRepository> { SessionRepositoryImpl(androidContext()) }
@@ -53,7 +53,7 @@ val credentialModule = module {
     single<RestoreCredentialStore> { RestoreCredentialManager(androidContext(), get(), get()) }
 }
 
-/** Casos de uso. */
+/** Use cases. */
 val domainModule = module {
     factory { SignInUseCase(get(), get(), get(), get()) }
     factory { ZeroTapSignInUseCase(get(), get(), get(), get()) }

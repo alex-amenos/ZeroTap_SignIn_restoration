@@ -11,17 +11,17 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Marcadores de contrato MVI. */
+/** MVI contract markers. */
 interface UiState
 interface UiIntent
 interface UiEffect
 
 /**
- * ViewModel MVI base:
- *  - `state`   : StateFlow inmutable (única fuente de verdad de la UI).
- *  - `effects` : eventos únicos (Channel → Flow) para Snackbars, navegación, diálogos…
- *  - `onIntent`: ÚNICA entrada pública. La UI no llama a nada más.
- *  - `reduce`  : única forma de cambiar el estado (copy de un data class).
+ * Base MVI ViewModel:
+ *  - `state`   : immutable StateFlow (single source of truth for the UI).
+ *  - `effects` : one-shot events (Channel → Flow) for Snackbars, navigation, dialogs…
+ *  - `onIntent`: the ONLY public entry point. The UI calls nothing else.
+ *  - `reduce`  : the only way to change state (copy of a data class).
  */
 abstract class MviViewModel<S : UiState, I : UiIntent, E : UiEffect>(initialState: S) : ViewModel() {
 

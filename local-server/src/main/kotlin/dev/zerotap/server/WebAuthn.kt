@@ -14,21 +14,21 @@ import java.security.spec.X509EncodedKeySpec
 import java.util.Base64
 
 /**
- * Utilidades WebAuthn mínimas para la demo.
+ * Minimal WebAuthn utilities for the demo.
  *
- * Las Restore Credentials son claves WebAuthn-compatibles (ES256 / P-256):
- *  - Registro  : el cliente devuelve un `RegistrationResponseJSON`.
- *  - Restauración: el cliente devuelve un `AuthenticationResponseJSON` (aserción firmada).
+ * Restore Credentials are WebAuthn-compatible keys (ES256 / P-256):
+ *  - Registration: the client returns a `RegistrationResponseJSON`.
+ *  - Restore     : the client returns an `AuthenticationResponseJSON` (signed assertion).
  *
- * Qué valida esta demo:
- *  - challenge emitido por el servidor, de un solo uso y con caducidad;
- *  - `clientDataJSON.type` correcto;
- *  - credentialId registrado y `userHandle` coherente con el usuario;
- *  - firma ES256 de la aserción SI en el registro llegó `response.publicKey` (SPKI);
- *    si no, se registra "SKIPPED_NO_PUBLIC_KEY" (no se parsea attestationObject/CBOR).
+ * What this demo validates:
+ *  - challenge issued by the server, single-use and expiring;
+ *  - `clientDataJSON.type` is correct;
+ *  - registered credentialId and `userHandle` consistent with the user;
+ *  - ES256 signature of the assertion IF `response.publicKey` (SPKI) arrived at registration;
+ *    otherwise "SKIPPED_NO_PUBLIC_KEY" is recorded (attestationObject/CBOR is not parsed).
  *
- * NO valida (producción): origin / rpIdHash, signCount, flags UP/UV, attestation.
- * Para producción usa una librería WebAuthn de servidor.
+ * Does NOT validate (production): origin / rpIdHash, signCount, flags UP/UV, attestation.
+ * For production use a server-side WebAuthn library.
  */
 object WebAuthn {
     private val json = Json { ignoreUnknownKeys = true }
@@ -53,7 +53,7 @@ object WebAuthn {
         val clientData: ClientData,
         val authenticatorData: ByteArray,
         val signature: ByteArray,
-        val userHandle: String?, // userId en texto (se envió como bytes UTF-8 en user.id)
+        val userHandle: String?, // userId as text (sent as UTF-8 bytes in user.id)
     )
 
     fun parseRegistration(responseJson: String): ParsedRegistration {
@@ -76,7 +76,7 @@ object WebAuthn {
         return ParsedAssertion(id, clientData, authData, signature, userHandle)
     }
 
-    /** Verifica la firma ES256 (DER) de una aserción WebAuthn con una clave pública SPKI. */
+    /** Verifies the ES256 (DER) signature of a WebAuthn assertion with an SPKI public key. */
     fun verifyAssertionSignature(spki: ByteArray, a: ParsedAssertion): Boolean = try {
         val publicKey = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(spki))
         val clientDataHash = MessageDigest.getInstance("SHA-256").digest(a.clientData.raw)

@@ -6,52 +6,52 @@ import dev.zerotap.app.domain.model.Session
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
-/** Backend (servidor local). */
+/** Backend (local server). */
 interface AuthRepository {
     suspend fun login(username: String, password: String): Result<Session>
 
-    /** JSON WebAuthn de creación → CreateRestoreCredentialRequest(requestJson). */
+    /** WebAuthn creation JSON → CreateRestoreCredentialRequest(requestJson). */
     suspend fun getRestoreCreationOptions(sessionToken: String): Result<String>
 
-    /** Envía CreateRestoreCredentialResponse.responseJson (= registrationResponseJson). */
+    /** Sends CreateRestoreCredentialResponse.responseJson (= registrationResponseJson). */
     suspend fun registerRestoreCredential(sessionToken: String, registrationResponseJson: String): Result<Unit>
 
-    /** JSON WebAuthn de autenticación → GetRestoreCredentialOption(authenticationJson). */
+    /** WebAuthn authentication JSON → GetRestoreCredentialOption(authenticationJson). */
     suspend fun getRestoreAuthenticationOptions(): Result<String>
 
-    /** Envía RestoreCredential.authenticationResponseJson y recibe una sesión nueva. */
+    /** Sends RestoreCredential.authenticationResponseJson and receives a new session. */
     suspend fun restoreLogin(authenticationResponseJson: String): Result<Session>
 }
 
-/** Persistencia local (DataStore). */
+/** Local persistence (DataStore). */
 interface SessionRepository {
     val session: Flow<Session?>
     suspend fun currentSession(): Session?
     suspend fun save(session: Session)
 
-    /** Borra SOLO la sesión; conserva la URL del servidor. */
+    /** Deletes ONLY the session; keeps the server URL. */
     suspend fun clearSession()
     suspend fun serverUrl(): String
     suspend fun setServerUrl(url: String)
 }
 
-/** Fachada sobre androidx.credentials para las Restore Credentials. */
+/** Facade over androidx.credentials for Restore Credentials. */
 interface RestoreCredentialStore {
-    /** CreateRestoreCredentialRequest → devuelve responseJson (registrationResponseJson). */
+    /** CreateRestoreCredentialRequest → returns responseJson (registrationResponseJson). */
     suspend fun create(requestJson: String): Result<String>
 
-    /** GetRestoreCredentialOption → devuelve authenticationResponseJson. */
+    /** GetRestoreCredentialOption → returns authenticationResponseJson. */
     suspend fun get(authenticationJson: String): Result<String>
 
-    /** ClearCredentialStateRequest(TYPE_CLEAR_RESTORE_CREDENTIAL) + borra el marcador local. */
+    /** ClearCredentialStateRequest(TYPE_CLEAR_RESTORE_CREDENTIAL) + deletes the local marker. */
     suspend fun clear(): Result<Unit>
 
-    /** Marcador `has_synced_restore_credential` en noBackupFilesDir. */
+    /** Marker `has_synced_restore_credential` in noBackupFilesDir. */
     fun markSynced()
     fun isMarkedSynced(): Boolean
 }
 
-/** Logs en vivo que se muestran en el panel de la UI (y en Logcat con el tag "ZeroTap"). */
+/** Live logs shown in the UI panel (and in Logcat with the "ZeroTap" tag). */
 interface LogRepository {
     val entries: StateFlow<List<LogEntry>>
     fun log(level: LogLevel, tag: String, message: String)

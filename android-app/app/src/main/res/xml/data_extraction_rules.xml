@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ (API 31+). El resto de datos de la app SÍ se respalda (así hay un backup
-     que dispare onRestoreFinished); lo sensible queda fuera. -->
+<!-- Android 12+ (API 31+). The rest of the app data IS backed up (so there is a backup
+     that triggers onRestoreFinished); sensitive data stays out. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- DataStore = sesión (sessionToken) + URL del servidor. Nunca en el backup:
-             si viajara, la restauración "parecería" Zero-Tap sin serlo. -->
+        <!-- DataStore = session (sessionToken) + server URL. Never in the backup:
+             if it traveled, the restore would "look like" Zero-Tap without being it. -->
         <exclude domain="file" path="datastore/" />
     </cloud-backup>
     <device-transfer>

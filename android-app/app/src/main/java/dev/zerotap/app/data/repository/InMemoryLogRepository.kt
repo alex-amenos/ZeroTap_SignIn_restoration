@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicLong
 
-/** Buffer circular en memoria (máx. 300 líneas) + espejo en Logcat bajo el tag "ZeroTap". */
+/** In-memory circular buffer (max. 300 lines) + mirror to Logcat under the "ZeroTap" tag. */
 class InMemoryLogRepository : LogRepository {
     private val ids = AtomicLong()
     private val _entries = MutableStateFlow<List<LogEntry>>(emptyList())

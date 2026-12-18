@@ -28,7 +28,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Panel de logs en vivo (stateless). Altura fija para poder vivir dentro de un Column con scroll. */
+/** Live logs panel (stateless). Fixed height so it can live inside a scrollable Column. */
 @Composable
 fun LogPanel(
     logs: List<LogEntry>,

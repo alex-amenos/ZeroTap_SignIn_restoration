@@ -12,9 +12,9 @@ android {
     defaultConfig {
         applicationId = "dev.zerotap.app"
 
-        // Restore Credentials: Android 9 (API 28)+ y Google Play services 24.22+ (242200000).
-        // En dispositivos anteriores / sin GMS adecuado, el SDK lanza
-        // *ProviderConfigurationException y la app cae al login manual.
+        // Restore Credentials: Android 9 (API 28)+ and Google Play services 24.22+ (242200000).
+        // On older devices / without a suitable GMS, the SDK throws
+        // *ProviderConfigurationException and the app falls back to manual login.
         minSdk = 28
         targetSdk = 35
         versionCode = 1
@@ -25,7 +25,7 @@ android {
         release {
             isMinifyEnabled = false
         }
-        // El debug build es "debuggable": requisito de la doc para probar Restore Credentials.
+        // The debug build is "debuggable": a docs requirement for testing Restore Credentials.
     }
 
     compileOptions {
@@ -55,7 +55,7 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
 
-    // Credential Manager (>= 1.5.0 para Restore Credentials) + proveedor de Play services.
+    // Credential Manager (>= 1.5.0 for Restore Credentials) + Play services provider.
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
 

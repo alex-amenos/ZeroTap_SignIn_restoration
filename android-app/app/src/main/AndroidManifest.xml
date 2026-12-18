@@ -4,15 +4,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!--
-      Backup / Restore Credentials (ver README):
-        - allowBackup="true"        → necesario para probar restauración en la nube (Auto Backup).
-        - fullBackupOnly="true"     → recomendado por la doc al añadir un BackupAgent nuevo.
-                                      Quítalo si ya tuvieras un BackupAgent key-value propio.
-        - backupAgent               → ZeroTapBackupAgent.onRestoreFinished() = restauración "Tier 1"
-                                      en segundo plano, ANTES de que el usuario abra la app.
+      Backup / Restore Credentials (see README):
+        - allowBackup="true"        → required to test cloud restore (Auto Backup).
+        - fullBackupOnly="true"     → recommended by the docs when adding a new BackupAgent.
+                                      Remove it if you already have your own key-value BackupAgent.
+        - backupAgent               → ZeroTapBackupAgent.onRestoreFinished() = "Tier 1" restore
+                                      in the background, BEFORE the user opens the app.
         - dataExtractionRules       → Android 12+ ; fullBackupContent → Android 9-11.
-                                      Ambas excluyen DataStore (el token de sesión NO debe viajar en el backup).
-        - networkSecurityConfig     → cleartext solo para 10.0.2.2 / localhost / 127.0.0.1.
+                                      Both exclude DataStore (the session token must NOT travel in the backup).
+        - networkSecurityConfig     → cleartext only for 10.0.2.2 / localhost / 127.0.0.1.
     -->
     <application
         android:name=".ZeroTapApp"
@@ -27,10 +27,10 @@
         android:theme="@style/Theme.ZeroTap">
 
         <!--
-          Android 16+: evita el "restricted backup mode" para que el sistema cree tu clase
-          Application al restaurar (necesario para Koin dentro de BackupAgent).
-          La guía oficial lo describe como "property". Si tu AGP/aapt2 lo rechaza o la doc cambia,
-          revisa developer.android.com/identity/sign-in/restore-credentials-implementation.
+          Android 16+: avoids the "restricted backup mode" so the system creates your
+          Application class on restore (needed for Koin inside the BackupAgent).
+          The official guide describes it as a "property". If your AGP/aapt2 rejects it or the docs change,
+          check developer.android.com/identity/sign-in/restore-credentials-implementation.
         -->
         <property
             android:name="android.app.backup.PROPERTY_USE_RESTRICTED_BACKUP_MODE"

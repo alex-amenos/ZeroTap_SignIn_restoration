@@ -19,8 +19,8 @@ import kotlinx.serialization.json.Json
 import org.slf4j.event.Level
 
 /**
- * Escucha en 0.0.0.0:8080 → desde el emulador Android: http://10.0.2.2:8080
- * Variables opcionales: PORT, RP_ID, RP_NAME.
+ * Listens on 0.0.0.0:8080 → from the Android emulator: http://10.0.2.2:8080
+ * Optional variables: PORT, RP_ID, RP_NAME.
  */
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080

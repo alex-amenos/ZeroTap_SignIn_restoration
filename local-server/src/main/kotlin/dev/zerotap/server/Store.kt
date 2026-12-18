@@ -11,7 +11,7 @@ data class User(val userId: String, val username: String, val passwordSha256: St
 class StoredCredential(
     val credentialId: String,
     val userId: String,
-    /** Clave pública en formato SPKI/DER si el cliente la incluyó en la respuesta de registro. */
+    /** Public key in SPKI/DER format if the client included it in the registration response. */
     val publicKeySpki: ByteArray?,
     val registrationResponseJson: String,
     val createdAt: Instant = Instant.now(),
@@ -27,7 +27,7 @@ data class IssuedChallenge(
     val expiresAt: Instant,
 )
 
-/** Almacenamiento 100 % en memoria. Todas las colecciones son thread-safe. */
+/** 100% in-memory storage. All collections are thread-safe. */
 class InMemoryStore {
     private val usersById = ConcurrentHashMap<String, User>()
     private val userIdByName = ConcurrentHashMap<String, String>()
@@ -35,9 +35,9 @@ class InMemoryStore {
     private val credentials = ConcurrentHashMap<String, StoredCredential>() // credentialId -> cred
     private val challenges = ConcurrentHashMap<String, IssuedChallenge>()
 
-    // ----- usuarios -----
+    // ----- users -----
 
-    /** Demo: el primer login de un usuario lo crea; los siguientes exigen la misma contraseña. */
+    /** Demo: a user's first login creates it; later ones require the same password. */
     fun loginOrCreate(username: String, password: String): User {
         val key = username.trim().lowercase()
         val hash = sha256(password)
@@ -55,7 +55,7 @@ class InMemoryStore {
 
     fun user(userId: String): User? = usersById[userId]
 
-    // ----- sesiones -----
+    // ----- sessions -----
 
     fun newSession(userId: String): String {
         val token = "sess_" + UUID.randomUUID().toString().replace("-", "")
@@ -65,7 +65,7 @@ class InMemoryStore {
 
     fun userForToken(token: String?): User? = token?.let { sessions[it] }?.let { usersById[it] }
 
-    // ----- credenciales -----
+    // ----- credentials -----
 
     fun saveCredential(c: StoredCredential) {
         credentials[c.credentialId] = c
@@ -85,7 +85,7 @@ class InMemoryStore {
         return value
     }
 
-    /** Un challenge solo sirve una vez (se elimina al consumirlo). */
+    /** A challenge is valid only once (it is removed when consumed). */
     fun consumeChallenge(value: String, purpose: ChallengePurpose): IssuedChallenge? {
         val c = challenges.remove(value) ?: return null
         if (c.purpose != purpose || Instant.now().isAfter(c.expiresAt)) return null

@@ -1,1 +1,1 @@
-# Sin reglas: isMinifyEnabled = false en esta demo.
+# No rules: isMinifyEnabled = false in this demo.

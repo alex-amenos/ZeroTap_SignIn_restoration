@@ -13,8 +13,8 @@ import dev.zerotap.app.domain.repository.w
 private const val TAG = "UseCase"
 
 /**
- * Login manual + creación/registro de la Restore Credential.
- * Si falla la parte de la credencial, el login sigue siendo válido (se informa en el outcome).
+ * Manual login + creation/registration of the Restore Credential.
+ * If the credential part fails, the login remains valid (reported in the outcome).
  */
 class SignInUseCase(
     private val auth: AuthRepository,
@@ -35,11 +35,11 @@ class SignInUseCase(
     }
 
     private suspend fun registerRestoreCredential(token: String): Result<Unit> {
-        // 1) servidor → opciones WebAuthn de creación
+        // 1) server → WebAuthn creation options
         val requestJson = auth.getRestoreCreationOptions(token).getOrElse { return Result.failure(it) }
         // 2) CredentialManager.createCredential(CreateRestoreCredentialRequest)
         val registrationResponseJson = restoreStore.create(requestJson).getOrElse { return Result.failure(it) }
-        // 3) servidor ← registrationResponseJson
+        // 3) server ← registrationResponseJson
         auth.registerRestoreCredential(token, registrationResponseJson).getOrElse { return Result.failure(it) }
         restoreStore.markSynced()
         logs.i(TAG, "Restore Credential created and registered on the server ✔")
@@ -47,7 +47,7 @@ class SignInUseCase(
     }
 }
 
-/** Zero-Tap: opciones del servidor → getCredential(GetRestoreCredentialOption) → restore-login. */
+/** Zero-Tap: server options → getCredential(GetRestoreCredentialOption) → restore-login. */
 class ZeroTapSignInUseCase(
     private val auth: AuthRepository,
     private val sessions: SessionRepository,
@@ -59,7 +59,7 @@ class ZeroTapSignInUseCase(
         val responseJson = restoreStore.get(authenticationJson).getOrElse { return Result.failure(it) }
 
         val session = auth.restoreLogin(responseJson).getOrElse { error ->
-            // Doc oficial: si el servidor rechaza la credencial (401), bórrala del dispositivo.
+            // Official docs: if the server rejects the credential (401), delete it from the device.
             if (error is AuthError.Server && error.code == 401) {
                 logs.w(TAG, "Server rejected the credential (401) → deleting local Restore Credential")
                 restoreStore.clear()
@@ -72,7 +72,7 @@ class ZeroTapSignInUseCase(
     }
 }
 
-/** Logout completo: borra sesión local Y la Restore Credential. */
+/** Full logout: deletes the local session AND the Restore Credential. */
 class LogoutUseCase(
     private val sessions: SessionRepository,
     private val restoreStore: RestoreCredentialStore,
@@ -86,7 +86,7 @@ class LogoutUseCase(
     }
 }
 
-/** Borra solo la sesión local; la Restore Credential queda intacta para poder probar Zero-Tap. */
+/** Deletes only the local session; the Restore Credential is left intact so Zero-Tap can be tested. */
 class SimulateSessionLossUseCase(
     private val sessions: SessionRepository,
     private val logs: LogRepository,

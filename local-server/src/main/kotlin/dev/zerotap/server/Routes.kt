@@ -44,7 +44,7 @@ private suspend inline fun <reified T : Any> ApplicationCall.respondLogged(statu
 fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
     route("/auth") {
 
-        // 1) Login normal ---------------------------------------------------------------
+        // 1) Regular login ---------------------------------------------------------------
         post("/login") {
             val req = call.receive<LoginRequest>()
             call.say("   → login username='${req.username}'")
@@ -59,7 +59,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
             )
         }
 
-        // 2a) Opciones de creación WebAuthn (para CreateRestoreCredentialRequest.requestJson) ---
+        // 2a) WebAuthn creation options (for CreateRestoreCredentialRequest.requestJson) ---
         get("/restore-credential/options") {
             val user = call.requireUser(store)
             val challenge = store.issueChallenge(ChallengePurpose.REGISTRATION, user.userId)
@@ -70,7 +70,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
                     put("id", config.rpId)
                 }
                 putJsonObject("user") {
-                    // user.id debe ser base64url de 1..64 bytes (si no, IllegalArgumentException en el cliente).
+                    // user.id must be base64url of 1..64 bytes (otherwise IllegalArgumentException on the client).
                     put("id", WebAuthn.b64(user.userId.toByteArray(Charsets.UTF_8)))
                     put("name", user.username)
                     put("displayName", user.username)
@@ -82,7 +82,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
                     }
                 }
                 put("attestation", "none")
-                // Vacío a propósito: cada login genera una clave nueva; no excluimos las anteriores.
+                // Empty on purpose: each login generates a new key; we do not exclude previous ones.
                 putJsonArray("excludeCredentials") {}
                 putJsonObject("authenticatorSelection") {
                     put("requireResidentKey", true)
@@ -94,7 +94,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
             call.respondText(options.asString(), ContentType.Application.Json)
         }
 
-        // 2b) Registrar la credencial de restauración ------------------------------------------
+        // 2b) Register the restore credential ------------------------------------------
         post("/restore-credential") {
             val user = call.requireUser(store)
             val req = call.receive<RegisterRestoreCredentialRequest>()
@@ -124,7 +124,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
             )
         }
 
-        // 3a) Opciones de autenticación (para GetRestoreCredentialOption). Sin autenticar. --------
+        // 3a) Authentication options (for GetRestoreCredentialOption). Unauthenticated. --------
         get("/restore-login/options") {
             val challenge = store.issueChallenge(ChallengePurpose.AUTHENTICATION, null)
             val options = buildJsonObject {
@@ -136,7 +136,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
             call.respondText(options.asString(), ContentType.Application.Json)
         }
 
-        // 3b) Restaurar sesión ------------------------------------------------------------------
+        // 3b) Restore session ------------------------------------------------------------------
         post("/restore-login") {
             val req = call.receive<RestoreLoginRequest>()
             call.say("   → restore-login json=${preview(req.authenticationResponseJson)}")

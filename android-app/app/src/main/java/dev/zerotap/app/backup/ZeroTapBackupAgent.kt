@@ -12,15 +12,15 @@ import kotlinx.coroutines.withTimeout
 import org.koin.core.context.GlobalContext
 
 /**
- * Restauración "Tier 1" (segundo plano): el sistema llama a onRestoreFinished() cuando termina
- * de restaurar los datos de la app en un dispositivo nuevo / tras reinstalar, normalmente
- * antes de que el usuario abra la app → el usuario la abre ya autenticado (Zero-Tap real).
+ * "Tier 1" restore (background): the system calls onRestoreFinished() when it finishes
+ * restoring the app data on a new device / after reinstalling, usually
+ * before the user opens the app → the user opens it already signed in (true Zero-Tap).
  *
- * Con android:fullBackupOnly="true" (ver manifest) no usamos backup clave-valor, por eso
- * onBackup/onRestore están vacíos (son abstractos, hay que implementarlos).
+ * Con android:fullBackupOnly="true" (see manifest) we do not use key-value backup, so
+ * onBackup/onRestore are empty (they are abstract and must be implemented).
  *
- * Si esto falla o no llega a ejecutarse, queda el fallback "Tier 2": AuthViewModel intenta
- * Zero-Tap al abrir la app (LoginRoute → AppStarted).
+ * If this fails or never runs, the "Tier 2" fallback remains: AuthViewModel attempts
+ * Zero-Tap when the app opens (LoginRoute → AppStarted).
  */
 class ZeroTapBackupAgent : BackupAgent() {
 
@@ -40,9 +40,9 @@ class ZeroTapBackupAgent : BackupAgent() {
         super.onRestoreFinished()
         Log.i(TAG, "onRestoreFinished() → attempting Zero-Tap in the background")
         try {
-            // La clase Application ya se creó (Koin iniciado). Nunca lanzar desde aquí.
+            // The Application class was already created (Koin started). Never throw from here.
             val zeroTap = GlobalContext.get().get<ZeroTapSignInUseCase>()
-            // Doc: bloquear hasta terminar; si no, el proceso puede morir antes de acabar.
+            // Docs: block until done; otherwise the process may die before finishing.
             val result = runBlocking(Dispatchers.IO) { withTimeout(TIMEOUT_MS) { zeroTap() } }
             result
                 .onSuccess { Log.i(TAG, "Background Zero-Tap OK for ${it.username}") }

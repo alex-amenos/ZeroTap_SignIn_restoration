@@ -20,10 +20,10 @@ class ZeroTapApp : Application() {
     }
 
     /**
-     * Precaución de la demo: todo lo sensible (DataStore) está excluido del backup, así que sin
-     * este fichero el backup de la app podría quedar vacío y no haber nada que restaurar.
-     * Con un fichero inofensivo siempre existe un conjunto de datos que dispara
-     * BackupAgent.onRestoreFinished(). (En una app real ya tendrás otros datos respaldables.)
+     * Demo precaution: everything sensitive (DataStore) is excluded from the backup, so without
+     * this file the app's backup could end up empty and there would be nothing to restore.
+     * With a harmless file there is always a data set that triggers
+     * BackupAgent.onRestoreFinished(). (In a real app you will already have other backup-able data.)
      */
     private fun ensureBackupAnchor() {
         runCatching {

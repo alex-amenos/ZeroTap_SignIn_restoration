@@ -33,7 +33,7 @@ data class RegisterRestoreCredentialRequestDto(val registrationResponseJson: Str
 @Serializable
 data class RestoreLoginRequestDto(val authenticationResponseJson: String)
 
-/** Cliente HTTP del servidor local. `baseUrl` se lee en cada llamada (la URL es editable en la UI). */
+/** HTTP client for the local server. `baseUrl` is read on every call (the URL is editable in the UI). */
 class AuthApi(
     private val client: HttpClient,
     private val logs: LogRepository,
