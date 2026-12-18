@@ -161,4 +161,4 @@ flowchart TB
 - Services depend on repository interfaces, never on the in-memory classes. Swapping the storage means writing new `data/` classes and changing one line in `Application.kt`.
 - Domain errors carry a stable `code`; the HTTP status is decided in `api/ErrorHandling.kt`.
 
-See [API.md](API.md) for the endpoints themselves.
+See [API.md](API.md) for the endpoints themselves and [FLOWS.md](FLOWS.md) for how each endpoint and the Zero-Tap restore behave step by step.
