@@ -82,7 +82,7 @@ Cleartext HTTP is only allowed for `10.0.2.2`, `localhost` and `127.0.0.1`.
 
 1. Open the app and tap **Sign In**. The logs should end with `Restore Credential creada y registrada en el servidor ✔`.
 2. Check the server: `curl -s localhost:8080/auth/users` shows one credential for your user.
-3. Tap **Simular pérdida de sesión local**, then fully close the app: `adb shell am force-stop dev.zerotap.app`.
+3. Tap **Simulate local session loss**, then fully close the app: `adb shell am force-stop dev.zerotap.app`.
 4. Reopen it. You should land on the Home screen as `ZERO_TAP_RESTORED`, with a new session token.
 
 ### Test B: real backup and restore with `adb`
@@ -121,7 +121,7 @@ If `bmgr` doesn't restore anything on your emulator, use this one. The behavior 
 
 ### Things worth checking
 
-- **Logout works:** after **Cerrar sesión (Logout completo)**, backup, reinstall and restore, the app starts signed out.
+- **Logout works:** after **Sign out (full logout)**, backup, reinstall and restore, the app starts signed out.
 - **Server forgets the key:** `curl -X POST localhost:8080/auth/reset`, then restore. The server answers 401 and the app deletes its local restore key.
 - **No screen lock:** you should see a warning about E2EE being unavailable and a retry with `isCloudBackupEnabled=false`.
 
@@ -133,8 +133,8 @@ If `bmgr` doesn't restore anything on your emulator, use this one. The behavior 
 
 **Home screen.** Shows `username`, `userId`, the current `sessionToken` and the auth method (`MANUAL_LOGIN` or `ZERO_TAP_RESTORED`). Two buttons help with testing:
 
-- **Simular pérdida de sesión local** clears the saved session but keeps the restore key.
-- **Cerrar sesión (Logout completo)** clears the session and deletes the restore key.
+- **Simulate local session loss** clears the saved session but keeps the restore key.
+- **Sign out (full logout)** clears the session and deletes the restore key.
 
 > The app's UI text and log lines are currently in Spanish, so the quoted strings above are Spanish too.
 
