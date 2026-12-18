@@ -22,6 +22,8 @@ It has two parts, so you can test the whole flow end to end on your own machine:
 
 The session token itself never travels in the backup. Only the key does, and the server decides whether to trust it.
 
+Step-by-step flowcharts are in [docs/FLOWS.md](docs/FLOWS.md#2-zero-tap-sign-in-restoration).
+
 ```
  First sign-in (device A)                        New device / reinstall (device B)
  ────────────────────────                        ─────────────────────────────────
@@ -155,6 +157,8 @@ android-app/app/src/main/java/dev/zerotap/app/
 ```
 
 Diagrams of the app and the server: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+Flowcharts of every endpoint and of the Zero-Tap restore: [docs/FLOWS.md](docs/FLOWS.md).
 
 ### Server code layout
 
