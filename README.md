@@ -1,242 +1,205 @@
-# Zero-Tap Sign-In Restoration (Restore Credentials API)
+# Zero-Tap Sign-In Restoration
 
-Proyecto educativo para aprender e implementar **Zero-Tap Sign-In** en Android con la
-**Restore Credentials API** (`androidx.credentials`), con un **servidor local en Kotlin (Ktor)**
-para probar el flujo completo de extremo a extremo.
+A small, hands-on project that shows how to restore a user's sign-in **without any taps** when they move to a new phone or reinstall your app, using Android's **Restore Credentials API** (part of `androidx.credentials`).
 
-```
-ZeroTap_SignIn_restoration/
-├── README.md
-├── local-server/   → Ktor (Netty) · http://0.0.0.0:8080 · almacenamiento en memoria
-└── android-app/    → Kotlin · Jetpack Compose · Material 3 · MVI · Koin · Ktor Client · DataStore
-```
+It has two parts, so you can test the whole flow end to end on your own machine:
 
-> **Estado de verificación:** el código se escribió contra la documentación oficial de
-> Android (*Implement / Test Restore Credentials*) y la guía de referencia, pero **no se ha
-> compilado ni ejecutado** (el entorno donde se generó no tenía acceso a Maven/Gradle).
-> Mira la sección [Puntos a verificar](#puntos-a-verificar) antes de nada.
-
----
-
-## 1. Cómo funciona
-
-```
- Primer login (dispositivo A)                         Dispositivo nuevo / reinstalación (B)
- ─────────────────────────────                        ──────────────────────────────────────
- app ─ POST /auth/login ───────────────▶ servidor     Android restaura datos de la app
- app ◀─ userId, sessionToken ───────────                   └▶ BackupAgent.onRestoreFinished()  (Tier 1, 2º plano)
- app ─ GET  /auth/restore-credential/options ▶              o  AuthViewModel al abrir la app    (Tier 2, 1º plano)
- app ◀─ opciones WebAuthn (challenge, user…)          app ─ GET  /auth/restore-login/options ─▶ servidor
- CredentialManager.createCredential(                  app ◀─ challenge
-   CreateRestoreCredentialRequest(requestJson))       CredentialManager.getCredential(
-   └▶ Play services crea una clave ES256 y la             GetRestoreCredentialOption(authJson))
-      respalda cifrada (E2EE) con el backup de Android    └▶ RestoreCredential.authenticationResponseJson
- app ─ POST /auth/restore-credential ──▶ guarda       app ─ POST /auth/restore-login ──────────▶ valida challenge,
-        { registrationResponseJson }     credencial          { authenticationResponseJson }       credentialId, firma
-                                                      app ◀─ userId, username, sessionToken  → Home (ZERO_TAP_RESTORED)
-```
-
-La Restore Credential es una clave WebAuthn-compatible (ES256 / P-256). La **sesión no viaja
-en el backup**: `DataStore` está excluido (`data_extraction_rules.xml` / `backup_rules.xml`);
-lo único que viaja es la clave, y es el servidor quien emite una sesión nueva tras verificarla.
-
----
-
-## 2. Requisitos
-
-| Qué | Versión |
+| Folder | What it is |
 |---|---|
-| JDK | 17+ |
-| Android Studio | Otter (2025.2.1) o superior (recomendado por la doc para probar backup/restore) |
-| `androidx.credentials` + `credentials-play-services-auth` | **≥ 1.5.0** (catálogo: `1.5.0`; la doc oficial muestra `1.7.0-alpha03`; usa la última estable) |
-| `minSdk` | **28** (Android 9) — requisito de Restore Credentials |
-| Google Play services | **≥ 24.22** (`242200000`) |
-| Emulador / dispositivo | Imagen **Google Play** (no AOSP ni "Google APIs"), cuenta Google, **bloqueo de pantalla** (PIN/patrón/contraseña) |
-| App | Build **debug** (debuggable) |
+| [`android-app/`](android-app) | Kotlin, Jetpack Compose, Material 3, MVI, Koin, Ktor Client, DataStore |
+| [`local-server/`](local-server) | A tiny Ktor server that plays the role of your auth backend (in-memory, verbose logs) |
 
-Sin cuenta Google + bloqueo de pantalla, `createCredential` con backup en la nube lanza
-`E2eeUnavailableException`; la app reintenta con `isCloudBackupEnabled = false`
-(solo restauración device-to-device).
+> **Heads up:** this code was written against the official Android docs but has **not been compiled or run yet**. See [Known gaps](#known-gaps) before you start.
 
 ---
 
-## 3. Servidor local
+## How it works
+
+1. The user signs in the normal way.
+2. The app asks the server for a challenge, then asks Google Play services to create a **restore key** (a WebAuthn-style ES256 key pair). Android backs it up, end-to-end encrypted, together with the app's backup.
+3. The app sends the key's registration to the server, which remembers it.
+4. On a new device (or after a reinstall), Android restores the app's data and the restore key. The app asks the server for a fresh challenge, signs it with the restore key, and the server answers with a **new session**.
+
+The session token itself never travels in the backup. Only the key does, and the server decides whether to trust it.
+
+```
+ First sign-in (device A)                        New device / reinstall (device B)
+ ────────────────────────                        ─────────────────────────────────
+ POST /auth/login                                Android restores app data
+ GET  /auth/restore-credential/options             └─ BackupAgent.onRestoreFinished()   (background)
+ createCredential(CreateRestoreCredentialRequest)     or the app on first launch         (foreground fallback)
+ POST /auth/restore-credential                   GET  /auth/restore-login/options
+                                                 getCredential(GetRestoreCredentialOption)
+                                                 POST /auth/restore-login  →  new session
+```
+
+---
+
+## Quick start
+
+### Requirements
+
+- JDK 17+
+- Android Studio (a recent version; the official testing guide asks for Otter 2025.2.1 or newer)
+- An emulator or device with a **Google Play** system image (not AOSP, not "Google APIs"), **Android 9+ (API 28)**, a Google account, and a **screen lock** (PIN, pattern or password)
+- Google Play services **24.22 or newer**
+
+Without a Google account and a screen lock, cloud-backed keys can't be created. The app handles this by retrying with `isCloudBackupEnabled = false`, which only supports device-to-device restore.
+
+### 1. Start the server
 
 ```bash
 cd local-server
-./gradlew run                 # escucha en 0.0.0.0:8080
-# opcional: RP_ID=mi.dominio.test PORT=8080 ./gradlew run
+./gradlew run
 ```
 
-Desde el emulador es `http://10.0.2.2:8080`. Cada petición se imprime en consola
-(`→` entrada, `←` respuesta, `✗` error).
+It listens on `0.0.0.0:8080` and prints every request and response. Optional environment variables: `PORT`, `RP_ID`, `RP_NAME`.
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| POST | `/auth/login` | `{username, password}` → `{userId, username, sessionToken}`. El primer login crea el usuario; los siguientes exigen la misma contraseña. |
-| GET | `/auth/restore-credential/options` | *(Bearer)* Opciones WebAuthn de creación → `CreateRestoreCredentialRequest.requestJson`. **Añadido** (necesario: el cliente no puede inventar el challenge). |
-| POST | `/auth/restore-credential` | *(Bearer)* `{registrationResponseJson}` → guarda la credencial del usuario. |
-| GET | `/auth/restore-login/options` | Sin auth. Opciones de autenticación `{challenge, allowCredentials:[], rpId}` → `GetRestoreCredentialOption`. **Añadido.** |
-| POST | `/auth/restore-login` | `{authenticationResponseJson}` → valida y devuelve sesión nueva (`verification` indica cómo). |
-| GET | `/auth/users` | Debug: usuarios, sesiones activas y credenciales. |
-| POST | `/auth/reset` | Vacía todo el estado en memoria. |
-
-**Qué valida `restore-login`:** challenge emitido por el servidor (un solo uso, 5 min),
-`clientData.type`, `credentialId` registrado, `userHandle` coherente y **firma ES256** si el
-registro incluyó `response.publicKey` (SPKI); si no, responde `verification:
-"SKIPPED_NO_PUBLIC_KEY"`. **No** valida origin/rpIdHash, signCount ni attestation: para
-producción usa una librería WebAuthn de servidor.
-
-Prueba rápida sin app:
-
-```bash
-curl -s -X POST localhost:8080/auth/login -H 'Content-Type: application/json' \
-     -d '{"username":"demo","password":"demo123"}'
-curl -s localhost:8080/auth/restore-login/options
-curl -s localhost:8080/auth/users
-curl -s -X POST localhost:8080/auth/reset
-```
-
----
-
-## 4. App Android
+### 2. Run the app
 
 ```bash
 cd android-app
-./gradlew :app:assembleDebug        # APK: app/build/outputs/apk/debug/app-debug.apk
-./gradlew :app:installDebug         # instala en el dispositivo/emulador conectado
+./gradlew :app:installDebug
 ```
 
-(o abre `android-app/` en Android Studio y pulsa *Run*).
+Or open `android-app/` in Android Studio and press Run. Use a **debug** build; the official testing guide requires a debuggable app.
 
-**URL del servidor** (campo editable en la pantalla de Login, se guarda en DataStore):
+The server URL is editable on the login screen:
 
-| Entorno | URL |
+| Where you run the app | Server URL |
 |---|---|
-| Emulador | `http://10.0.2.2:8080` (por defecto) |
-| Dispositivo físico por USB | `adb reverse tcp:8080 tcp:8080` y usa `http://localhost:8080` |
-| Dispositivo físico por Wi-Fi | `http://<IP-del-PC>:8080` **y** añade esa IP a `res/xml/network_security_config.xml` |
+| Emulator | `http://10.0.2.2:8080` (default) |
+| Physical device over USB | Run `adb reverse tcp:8080 tcp:8080`, then use `http://localhost:8080` |
+| Physical device over Wi-Fi | `http://<your-pc-ip>:8080`, and add that IP to `res/xml/network_security_config.xml` |
 
-La configuración de red solo permite *cleartext* para `10.0.2.2`, `localhost` y `127.0.0.1`.
-
-### Arquitectura
-
-```
-ui/      Compose + MVI   AuthContract (State · Intent · Effect), AuthViewModel (onIntent → reduce),
-                         LoginRoute/LoginScreen y HomeRoute/HomeScreen (Route = stateful, Screen = stateless)
-domain/  modelos, interfaces de repositorio y casos de uso (SignIn, ZeroTapSignIn, Logout, SimulateSessionLoss)
-data/    AuthApi (Ktor Client) · SessionRepositoryImpl (DataStore) · RestoreCredentialManager (androidx.credentials)
-di/      networkModule · dataModule · credentialModule · domainModule · viewModelModule (Koin)
-backup/  ZeroTapBackupAgent  → restauración en segundo plano (Tier 1)
-```
-
-### Pantallas
-
-- **Login / Restauración:** al abrir sin sesión local se lanza `AuthIntent.AppStarted` →
-  Zero-Tap automático. Botón *Sign In* (login manual + creación y registro de la Restore
-  Credential), botón *Reintentar Zero-Tap* y panel de logs en vivo.
-- **Home:** `username`, `userId`, `sessionToken`, método (`MANUAL_LOGIN` / `ZERO_TAP_RESTORED`),
-  logs en vivo, **Simular pérdida de sesión local** (borra DataStore, conserva la credencial)
-  y **Cerrar sesión (Logout completo)** (borra sesión **y** Restore Credential con
-  `TYPE_CLEAR_RESTORE_CREDENTIAL`).
-
-Los logs también salen por Logcat con el tag `ZeroTap`.
+Cleartext HTTP is only allowed for `10.0.2.2`, `localhost` and `127.0.0.1`.
 
 ---
 
-## 5. Probar el flujo
+## Try it
 
-### Prueba A — rápida (mismo dispositivo, sin backup)
+### Test A: quick check on one device (no backup needed)
 
-1. Arranca el servidor y abre la app. Haz **Sign In** → Home (`MANUAL_LOGIN`). Los logs deben
-   mostrar `Restore Credential creada y registrada en el servidor ✔`.
-2. Comprueba el servidor: `curl -s localhost:8080/auth/users` → el usuario tiene 1 credencial.
-3. Pulsa **Simular pérdida de sesión local**, cierra la app del todo (deslizar en recientes
-   o `adb shell am force-stop dev.zerotap.app`) y ábrela de nuevo.
-4. Debe entrar sola a Home con método `ZERO_TAP_RESTORED` y un `sessionToken` distinto.
+1. Open the app and tap **Sign In**. The logs should end with `Restore Credential creada y registrada en el servidor ✔`.
+2. Check the server: `curl -s localhost:8080/auth/users` shows one credential for your user.
+3. Tap **Simular pérdida de sesión local**, then fully close the app: `adb shell am force-stop dev.zerotap.app`.
+4. Reopen it. You should land on the Home screen as `ZERO_TAP_RESTORED`, with a new session token.
 
-### Prueba B — Backup & Restore real con `adb`
-
-Requisitos: emulador Google Play con cuenta Google y PIN, app debug instalada.
+### Test B: real backup and restore with `adb`
 
 ```bash
-# 0) Play services ≥ 242200000
+# Check Play services is 242200000 or newer
 adb shell dumpsys package com.google.android.gms | grep -E "versionCode|versionName"
 
-# 1) Habilitar backup y comprobar transporte
 adb shell bmgr enable true
 adb shell bmgr list transports
 
-# 2) En la app: Sign In (se crea la Restore Credential). Luego fuerza el backup:
+# Sign in on the app first, then force a backup
 adb shell bmgr backupnow dev.zerotap.app
 
-# 3) Simula "dispositivo nuevo": desinstala e instala de nuevo (SIN abrir la app)
+# Pretend this is a new phone: reinstall WITHOUT opening the app
 adb uninstall dev.zerotap.app
-adb install app/build/outputs/apk/debug/app-debug.apk
+adb install android-app/app/build/outputs/apk/debug/app-debug.apk
 
-# 4) Restaura los datos de la app (dispara onRestoreFinished)
-adb shell bmgr list sets                       # anota el <token> más reciente
+# Restore the app's data (this triggers onRestoreFinished)
+adb shell bmgr list sets            # copy the newest <token>
 adb shell bmgr restore <token> dev.zerotap.app
 
-# 5) Observa el resultado
 adb logcat -s ZeroTap
 ```
 
-En Logcat debes ver `onRestoreFinished() → intentando Zero-Tap en segundo plano` y
-`Zero-Tap en segundo plano OK para demo`. Al abrir la app por primera vez ya estarás en Home
-con `ZERO_TAP_RESTORED`. Si el Tier 1 no se ejecuta, al abrir la app el Tier 2 (intento en
-primer plano) hace lo mismo y lo verás en el panel de logs.
+In Logcat you should see `onRestoreFinished() → intentando Zero-Tap en segundo plano`, followed by a success line. When you open the app it is already signed in. If the background restore doesn't run, opening the app triggers the same attempt in the foreground, and you will see it in the in-app log panel.
 
-> Si `bmgr restore` no restaura nada, prueba a ejecutar `adb shell bmgr backupnow dev.zerotap.app`
-> dos veces o usa la prueba C.
+### Test C: Android Studio's backup tools (recommended by the docs)
 
-### Prueba C — Android Studio (recomendada por la doc)
+1. Run the app and sign in.
+2. In the emulator toolbar choose **Backup App Data** (*Cloud* needs `allowBackup="true"`, which is set; *Device to Device* also works).
+3. Set *Run > Edit Configurations > Launch Options > Launch* to **Nothing**, uninstall and reinstall the app.
+4. Choose **Restore App Data** and watch Logcat for the `ZeroTap` tag.
 
-1. Ejecuta la app en el emulador y haz Sign In.
-2. Barra del emulador → **Backup App Data** → *Cloud* (necesita `allowBackup="true"`) o
-   *Device to Device*.
-3. `adb uninstall dev.zerotap.app` + reinstala. Antes: *Run > Edit Configurations > Launch
-   Options > Launch = **Nothing*** para que no se abra la app y puedas ver el restore en segundo plano.
-4. **Restore App Data** y elige el backup. Mira Logcat (`ZeroTap`).
+If `bmgr` doesn't restore anything on your emulator, use this one. The behavior depends on the emulator's backup transport.
 
-### Checklist de verificación
+### Things worth checking
 
-- [ ] Cloud restore: cuenta Google + backup activado + bloqueo de pantalla.
-- [ ] Fallback E2EE: quita el bloqueo de pantalla → `E2eeUnavailableException` → reintento con `isCloudBackupEnabled=false` (logs `WARN`).
-- [ ] Tier 2: activa modo avión durante el restore, desactívalo y abre la app → restaura en primer plano.
-- [ ] Logout: tras *Logout completo* y backup/reinstalación/restore, la app arranca **sin** sesión (`NoRestoreCredential`).
-- [ ] `POST /auth/reset` y reabrir: el servidor responde 401 `unknown_credential` y la app borra la credencial local.
+- **Logout works:** after **Cerrar sesión (Logout completo)**, backup, reinstall and restore, the app starts signed out.
+- **Server forgets the key:** `curl -X POST localhost:8080/auth/reset`, then restore. The server answers 401 and the app deletes its local restore key.
+- **No screen lock:** you should see a warning about E2EE being unavailable and a retry with `isCloudBackupEnabled=false`.
 
 ---
 
-## 6. Notas de API / versión (también comentadas en el código)
+## What's in the app
 
-- `CreateRestoreCredentialRequest(requestJson, isCloudBackupEnabled = true)`: `requestJson` es un
-  `PublicKeyCredentialCreationOptionsJSON`. `user.id` debe ser base64url de 1–64 bytes
-  (el servidor usa los bytes UTF-8 del `userId`).
-- `GetRestoreCredentialOption(authenticationJson)` **no se puede combinar** con otras opciones
-  en el mismo `GetCredentialRequest` (`IllegalArgumentException`).
-- El resultado es `RestoreCredential.authenticationResponseJson`.
-- Borrado: `ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)`.
-- Excepciones tratadas: `NoCredentialException`, `E2eeUnavailableException`,
-  `Create/GetCredentialProviderConfigurationException` (sin Play services adecuado → login manual).
-- `android:allowBackup="true"` + `android:fullBackupOnly="true"` (BackupAgent nuevo) + reglas
-  que excluyen el DataStore. El marcador `has_synced_restore_credential` va en `noBackupFilesDir`.
+**Login screen.** On first composition the app tries Zero-Tap automatically if there's no local session. You can also sign in manually (which creates and registers a restore key), retry Zero-Tap by hand, and edit the server URL.
+
+**Home screen.** Shows `username`, `userId`, the current `sessionToken` and the auth method (`MANUAL_LOGIN` or `ZERO_TAP_RESTORED`). Two buttons help with testing:
+
+- **Simular pérdida de sesión local** clears the saved session but keeps the restore key.
+- **Cerrar sesión (Logout completo)** clears the session and deletes the restore key.
+
+> The app's UI text and log lines are currently in Spanish, so the quoted strings above are Spanish too.
+
+Both screens have a live log panel. The same lines go to Logcat under the tag `ZeroTap`.
+
+### Code layout
+
+```
+android-app/app/src/main/java/dev/zerotap/app/
+├── ui/        MVI contract (State, Intent, Effect), AuthViewModel, Compose screens
+│              (each screen is a stateful Route plus a stateless Screen)
+├── domain/    models, repository interfaces, use cases
+├── data/      Ktor API client, DataStore session, RestoreCredentialManager
+├── di/        Koin modules: network, data, credential, domain, viewModel
+└── backup/    ZeroTapBackupAgent (background restore)
+```
 
 ---
 
-## Puntos a verificar
+## Server API
 
-1. **Compilación:** no se ha compilado. Versiones del catálogo (AGP 8.7.3, Kotlin 2.1.0, Compose
-   BOM 2024.12.01, Koin 4.0.0, Ktor 3.0.3…) son valores conocidos, no necesariamente las últimas.
-2. **`androidx.credentials`:** catálogo en `1.5.0` (mínimo exigido). Sube a la última estable.
-3. **Manifest:** `PROPERTY_USE_RESTRICTED_BACKUP_MODE` se declara como `<property>`; la guía de
-   referencia lo llama *meta-data flag*. Confirma el formato en la doc oficial actual.
-4. **Koin:** `viewModel { }` se importa de `org.koin.core.module.dsl.viewModel` (Koin 4.x).
-5. **Servidor:** la firma solo se verifica si la respuesta de registro trae `response.publicKey`;
-   no se parsea `attestationObject` (CBOR). `rpId` por defecto = `localhost` (configurable con `RP_ID`);
-   si Play services rechazase ese valor, cámbialo.
-6. **`backup_anchor.txt`:** fichero inofensivo que crea la app para que el backup nunca quede
-   vacío al excluir DataStore; es una precaución de la demo, no un requisito documentado.
-7. **BackupAgent / `bmgr`:** su comportamiento depende del transporte de backup del emulador;
-   usa la prueba C si la B no restaura.
+| Method | Path | Purpose |
+|---|---|---|
+| POST | `/auth/login` | `{username, password}` returns `{userId, username, sessionToken}`. The first login creates the user. |
+| GET | `/auth/restore-credential/options` | Needs `Authorization: Bearer <token>`. Returns the WebAuthn creation options used as `CreateRestoreCredentialRequest.requestJson`. |
+| POST | `/auth/restore-credential` | Needs a bearer token. Body: `{registrationResponseJson}`. Stores the credential for that user. |
+| GET | `/auth/restore-login/options` | No auth. Returns `{challenge, allowCredentials, rpId}` for `GetRestoreCredentialOption`. |
+| POST | `/auth/restore-login` | Body: `{authenticationResponseJson}`. Returns a new session. |
+| GET | `/auth/users` | Debug: users, sessions and credentials. |
+| POST | `/auth/reset` | Debug: wipe the in-memory state. |
+
+The two `/options` endpoints go beyond the minimum: the app can't invent a challenge by itself, so the server has to provide one.
+
+**What the server checks on restore-login:** the challenge (single use, 5 minutes), the `clientData` type, that the credential ID is known, that the `userHandle` matches the credential's user, and the ES256 signature when the registration included `response.publicKey`.
+
+**What it does not check:** origin, `rpIdHash`, `signCount`, user-presence flags or attestation. Use a proper server-side WebAuthn library in production.
+
+---
+
+## Version and API notes
+
+- `androidx.credentials` and `credentials-play-services-auth` must be **1.5.0 or newer**. The catalog pins `1.5.0`; the official docs currently show a newer alpha, so bump to the latest stable.
+- `minSdk` is **28**. Older devices, or devices with outdated Play services, get a `*ProviderConfigurationException`, and the app falls back to manual sign-in.
+- `GetRestoreCredentialOption` must be the **only** option in its `GetCredentialRequest`.
+- `user.id` in the creation options must be base64url, 1 to 64 bytes.
+- To delete a key, use `ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL)`.
+- The manifest sets `allowBackup="true"` and `fullBackupOnly="true"`, and the backup rules exclude the DataStore folder so the session token is never backed up.
+- The "already synced" marker file lives in `noBackupFilesDir` on purpose, so it is not restored onto a new device.
+
+---
+
+## Known gaps
+
+- **Not compiled or run.** The environment that produced this code had no access to Maven, so expect to fix small build errors. Library versions in `gradle/libs.versions.toml` are known-good values, not necessarily the latest.
+- **Manifest property.** `PROPERTY_USE_RESTRICTED_BACKUP_MODE` is declared as a `<property>`. A reference article calls it a `<meta-data>` flag. Check the current official docs.
+- **Koin import.** `viewModel { }` comes from `org.koin.core.module.dsl.viewModel` (Koin 4.x).
+- **Signature checks are partial.** The server can only verify signatures if the registration response includes the public key. Otherwise it logs `SKIPPED_NO_PUBLIC_KEY` and still issues a session. That is fine for a demo, not for production.
+- **`rpId` defaults to `localhost`.** If Play services rejects it, set `RP_ID` to something else.
+- **`backup_anchor.txt`.** The app writes a harmless file so the backup is never empty (the DataStore is excluded). This is a precaution of this demo, not a documented requirement.
+
+---
+
+## References
+
+- [Restore Credentials overview](https://developer.android.com/identity/sign-in/restore-credentials)
+- [Implement Restore Credentials](https://developer.android.com/identity/sign-in/restore-credentials-implementation)
+- [Test Restore Credentials](https://developer.android.com/identity/sign-in/test-restore-credentials)
+- [Zero-Tap Sign-In Restoration: a complete guide for Android developers](https://medium.com/@ys.yogendra22/zero-tap-sign-in-restoration-a-complete-guide-for-android-developers-c9cdd7ad6739)
