@@ -166,6 +166,8 @@ android-app/app/src/main/java/dev/zerotap/app/
 | GET | `/auth/users` | Debug: users, sessions and credentials. |
 | POST | `/auth/reset` | Debug: wipe the in-memory state. |
 
+Full request and response details (headers, body fields, example responses and error codes) are in [docs/API.md](docs/API.md).
+
 The two `/options` endpoints go beyond the minimum: the app can't invent a challenge by itself, so the server has to provide one.
 
 **What the server checks on restore-login:** the challenge (single use, 5 minutes), the `clientData` type, that the credential ID is known, that the `userHandle` matches the credential's user, and the ES256 signature when the registration included `response.publicKey`.
