@@ -65,5 +65,5 @@ fun Application.module() {
         authRoutes(store, config)
     }
 
-    environment.log.info("ZeroTap local server listo — rpId='${config.rpId}'. Emulador: http://10.0.2.2:8080")
+    environment.log.info("ZeroTap local server ready — rpId='${config.rpId}'. Emulator: http://10.0.2.2:8080")
 }

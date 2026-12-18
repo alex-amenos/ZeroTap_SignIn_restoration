@@ -50,7 +50,7 @@ class RestoreCredentialManager(
                 credentialManager.createCredential(context, CreateRestoreCredentialRequest(requestJson))
             } catch (e: E2eeUnavailableException) {
                 // Sin backup en la nube / sin bloqueo de pantalla → solo restauración device-to-device.
-                logs.w(TAG, "E2EE cloud no disponible → reintento con isCloudBackupEnabled=false (D2D)")
+                logs.w(TAG, "E2EE cloud unavailable → retrying with isCloudBackupEnabled=false (D2D)")
                 credentialManager.createCredential(
                     context,
                     CreateRestoreCredentialRequest(requestJson, isCloudBackupEnabled = false),
@@ -58,16 +58,16 @@ class RestoreCredentialManager(
             }
             val json = (response as? CreateRestoreCredentialResponse)?.responseJson
                 ?: return Result.failure(AuthError.Unknown(IllegalStateException("Respuesta inesperada: ${response::class.java.simpleName}")))
-            logs.i(TAG, "CreateRestoreCredentialResponse recibido (${json.length} chars)")
+            logs.i(TAG, "CreateRestoreCredentialResponse received (${json.length} chars)")
             Result.success(json)
         } catch (e: CancellationException) {
             throw e
         } catch (e: CreateCredentialProviderConfigurationException) {
-            logs.e(TAG, "Proveedor no disponible (¿Play services < 24.22?): ${e.message}")
+            logs.e(TAG, "Provider unavailable (Play services < 24.22?): ${e.message}")
             Result.failure(AuthError.CredentialUnavailable(e))
         } catch (e: Exception) {
             // Incluye CreateRestoreCredentialDomException, IllegalArgumentException (requestJson/user.id inválido), etc.
-            logs.e(TAG, "createCredential falló: ${e::class.java.simpleName}: ${e.message}")
+            logs.e(TAG, "createCredential failed: ${e::class.java.simpleName}: ${e.message}")
             Result.failure(AuthError.Credential(e))
         }
     }
@@ -82,7 +82,7 @@ class RestoreCredentialManager(
             val response = credentialManager.getCredential(context, request)
             val credential = response.credential
             if (credential is RestoreCredential) {
-                logs.i(TAG, "RestoreCredential obtenida (${credential.authenticationResponseJson.length} chars)")
+                logs.i(TAG, "RestoreCredential retrieved (${credential.authenticationResponseJson.length} chars)")
                 Result.success(credential.authenticationResponseJson)
             } else {
                 Result.failure(AuthError.Unknown(IllegalStateException("Tipo inesperado: ${credential::class.java.simpleName}")))
@@ -90,13 +90,13 @@ class RestoreCredentialManager(
         } catch (e: CancellationException) {
             throw e
         } catch (e: NoCredentialException) {
-            logs.w(TAG, "No hay Restore Credential en este dispositivo (NoCredentialException)")
+            logs.w(TAG, "No Restore Credential on this device (NoCredentialException)")
             Result.failure(AuthError.NoRestoreCredential())
         } catch (e: GetCredentialProviderConfigurationException) {
-            logs.e(TAG, "Proveedor no disponible (¿Play services < 24.22?): ${e.message}")
+            logs.e(TAG, "Provider unavailable (Play services < 24.22?): ${e.message}")
             Result.failure(AuthError.CredentialUnavailable(e))
         } catch (e: Exception) {
-            logs.e(TAG, "getCredential falló: ${e::class.java.simpleName}: ${e.message}")
+            logs.e(TAG, "getCredential failed: ${e::class.java.simpleName}: ${e.message}")
             Result.failure(AuthError.Credential(e))
         }
     }
@@ -111,12 +111,12 @@ class RestoreCredentialManager(
                 ClearCredentialStateRequest(ClearCredentialStateRequest.TYPE_CLEAR_RESTORE_CREDENTIAL),
             )
             syncMarker().delete()
-            logs.i(TAG, "Restore Credential eliminada")
+            logs.i(TAG, "Restore Credential deleted")
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            logs.e(TAG, "clearCredentialState falló: ${e::class.java.simpleName}: ${e.message}")
+            logs.e(TAG, "clearCredentialState failed: ${e::class.java.simpleName}: ${e.message}")
             Result.failure(AuthError.Credential(e))
         }
     }

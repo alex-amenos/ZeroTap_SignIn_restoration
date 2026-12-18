@@ -90,7 +90,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
                     put("userVerification", "required")
                 }
             }
-            call.say("   ← 200 creation options (challenge=${challenge.take(8)}…) para ${user.username}")
+            call.say("   ← 200 creation options (challenge=${challenge.take(8)}…) for ${user.username}")
             call.respondText(options.asString(), ContentType.Application.Json)
         }
 
@@ -117,7 +117,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
                     registrationResponseJson = req.registrationResponseJson,
                 ),
             )
-            call.say("   · origin=${parsed.clientData.origin} publicKey=${if (parsed.publicKeySpki != null) "sí" else "no"}")
+            call.say("   · origin=${parsed.clientData.origin} publicKey=${if (parsed.publicKeySpki != null) "yes" else "no"}")
             call.respondLogged(
                 HttpStatusCode.Created,
                 RegisterRestoreCredentialResponse(parsed.credentialId, user.userId, parsed.publicKeySpki != null),
@@ -163,13 +163,13 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
                 }
                 "SIGNATURE_VERIFIED"
             } else {
-                call.say("   ! sin publicKey registrada: firma NO verificada (solo demo)")
+                call.say("   ! no publicKey registered: signature NOT verified (demo only)")
                 "SKIPPED_NO_PUBLIC_KEY"
             }
 
             cred.lastUsedAt = Instant.now()
             val token = store.newSession(user.userId)
-            call.say("   · usuario=${user.username} sessionToken=${mask(token)} verification=$verification")
+            call.say("   · user=${user.username} sessionToken=${mask(token)} verification=$verification")
             call.respondLogged(
                 HttpStatusCode.OK,
                 SessionResponse(user.userId, user.username, token, verification),
@@ -183,7 +183,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
 
         post("/reset") {
             store.reset()
-            call.say("   · store vaciado")
+            call.say("   · store cleared")
             call.respond(HttpStatusCode.OK, mapOf("status" to "reset"))
         }
     }

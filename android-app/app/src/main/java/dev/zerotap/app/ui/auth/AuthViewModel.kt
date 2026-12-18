@@ -51,10 +51,10 @@ class AuthViewModel(
             reduce { copy(serverUrl = url) }
             val local = sessions.currentSession()
             if (local != null) {
-                logs.i(TAG, "Sesión local encontrada (${local.authMethod}) → no hace falta Zero-Tap")
+                logs.i(TAG, "Local session found (${local.authMethod}) → Zero-Tap not needed")
                 reduce { copy(session = local, isRestoring = false) }
             } else {
-                logs.i(TAG, "Sin sesión local → intentando Zero-Tap Sign-In automático")
+                logs.i(TAG, "No local session → attempting automatic Zero-Tap Sign-In")
                 runZeroTap()
             }
         }

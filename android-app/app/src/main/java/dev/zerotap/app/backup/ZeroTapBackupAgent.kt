@@ -38,17 +38,17 @@ class ZeroTapBackupAgent : BackupAgent() {
 
     override fun onRestoreFinished() {
         super.onRestoreFinished()
-        Log.i(TAG, "onRestoreFinished() → intentando Zero-Tap en segundo plano")
+        Log.i(TAG, "onRestoreFinished() → attempting Zero-Tap in the background")
         try {
             // La clase Application ya se creó (Koin iniciado). Nunca lanzar desde aquí.
             val zeroTap = GlobalContext.get().get<ZeroTapSignInUseCase>()
             // Doc: bloquear hasta terminar; si no, el proceso puede morir antes de acabar.
             val result = runBlocking(Dispatchers.IO) { withTimeout(TIMEOUT_MS) { zeroTap() } }
             result
-                .onSuccess { Log.i(TAG, "Zero-Tap en segundo plano OK para ${it.username}") }
-                .onFailure { Log.w(TAG, "Zero-Tap en segundo plano falló: ${it.message}") }
+                .onSuccess { Log.i(TAG, "Background Zero-Tap OK for ${it.username}") }
+                .onFailure { Log.w(TAG, "Background Zero-Tap failed: ${it.message}") }
         } catch (t: Throwable) {
-            Log.e(TAG, "onRestoreFinished falló", t)
+            Log.e(TAG, "onRestoreFinished failed", t)
         }
     }
 
