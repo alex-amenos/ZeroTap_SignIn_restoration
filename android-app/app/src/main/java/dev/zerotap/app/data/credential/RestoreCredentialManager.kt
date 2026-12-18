@@ -57,7 +57,7 @@ class RestoreCredentialManager(
                 )
             }
             val json = (response as? CreateRestoreCredentialResponse)?.responseJson
-                ?: return Result.failure(AuthError.Unknown(IllegalStateException("Respuesta inesperada: ${response::class.java.simpleName}")))
+                ?: return Result.failure(AuthError.Unknown(IllegalStateException("Unexpected response: ${response::class.java.simpleName}")))
             logs.i(TAG, "CreateRestoreCredentialResponse received (${json.length} chars)")
             Result.success(json)
         } catch (e: CancellationException) {
@@ -85,7 +85,7 @@ class RestoreCredentialManager(
                 logs.i(TAG, "RestoreCredential retrieved (${credential.authenticationResponseJson.length} chars)")
                 Result.success(credential.authenticationResponseJson)
             } else {
-                Result.failure(AuthError.Unknown(IllegalStateException("Tipo inesperado: ${credential::class.java.simpleName}")))
+                Result.failure(AuthError.Unknown(IllegalStateException("Unexpected type: ${credential::class.java.simpleName}")))
             }
         } catch (e: CancellationException) {
             throw e

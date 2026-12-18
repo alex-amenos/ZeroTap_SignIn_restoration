@@ -70,7 +70,7 @@ class AuthViewModel(
         zeroTapSignIn()
             .onSuccess { session ->
                 reduce { copy(session = session, isRestoring = false, restoreNote = null) }
-                emitEffect(AuthEffect.ShowMessage("Sesión restaurada con Zero-Tap, sin tocar nada"))
+                emitEffect(AuthEffect.ShowMessage("Session restored with Zero-Tap, no taps needed"))
             }
             .onFailure { error ->
                 reduce { copy(isRestoring = false, restoreNote = error.toNote()) }
@@ -82,7 +82,7 @@ class AuthViewModel(
         val s = state.value
         if (s.isBusy) return
         if (s.username.isBlank() || s.password.isBlank()) {
-            emitEffect(AuthEffect.ShowMessage("Introduce usuario y contraseña"))
+            emitEffect(AuthEffect.ShowMessage("Enter your username and password"))
             return
         }
         viewModelScope.launch {
@@ -91,15 +91,15 @@ class AuthViewModel(
                 .onSuccess { outcome ->
                     reduce { copy(session = outcome.session, isSigningIn = false, restoreNote = null) }
                     val msg = if (outcome.restoreCredentialError == null) {
-                        "Login correcto · Restore Credential guardada"
+                        "Login OK · Restore Credential saved"
                     } else {
-                        "Login correcto, pero la Restore Credential falló (ver logs)"
+                        "Login OK, but the Restore Credential failed (see logs)"
                     }
                     emitEffect(AuthEffect.ShowMessage(msg))
                 }
                 .onFailure { error ->
                     reduce { copy(isSigningIn = false) }
-                    emitEffect(AuthEffect.ShowMessage(error.message ?: "Error de login"))
+                    emitEffect(AuthEffect.ShowMessage(error.message ?: "Login error"))
                 }
         }
     }
@@ -108,13 +108,13 @@ class AuthViewModel(
     private fun onSimulateLoss() {
         viewModelScope.launch {
             simulateSessionLoss()
-            reduce { copy(session = null, isRestoring = false, restoreNote = "Sesión local borrada. Pulsa «Reintentar Zero-Tap» o reinicia la app.") }
+            reduce { copy(session = null, isRestoring = false, restoreNote = "Local session deleted. Tap “Retry Zero-Tap” or restart the app.") }
         }
     }
 
     private fun onLogout() {
         viewModelScope.launch {
-            logout().onFailure { emitEffect(AuthEffect.ShowMessage("Logout local OK; no se pudo borrar la Restore Credential: ${it.message}")) }
+            logout().onFailure { emitEffect(AuthEffect.ShowMessage("Local logout OK; could not delete the Restore Credential: ${it.message}")) }
             reduce { copy(session = null, isRestoring = false, restoreNote = null) }
         }
     }
@@ -126,11 +126,11 @@ class AuthViewModel(
     }
 
     private fun Throwable.toNote(): String = when (this) {
-        is AuthError.NoRestoreCredential -> "Zero-Tap: no hay Restore Credential en este dispositivo. Inicia sesión manualmente."
-        is AuthError.CredentialUnavailable -> "Zero-Tap no disponible (Play services). Inicia sesión manualmente."
-        is AuthError.Network -> "Zero-Tap: no se pudo contactar con el servidor. Revisa la URL."
-        is AuthError.Server -> "Zero-Tap: el servidor lo rechazó ($code). Inicia sesión manualmente."
-        else -> "Zero-Tap falló: ${message ?: this::class.java.simpleName}"
+        is AuthError.NoRestoreCredential -> "Zero-Tap: no Restore Credential on this device. Sign in manually."
+        is AuthError.CredentialUnavailable -> "Zero-Tap unavailable (Play services). Sign in manually."
+        is AuthError.Network -> "Zero-Tap: could not reach the server. Check the URL."
+        is AuthError.Server -> "Zero-Tap: the server rejected it ($code). Sign in manually."
+        else -> "Zero-Tap failed: ${message ?: this::class.java.simpleName}"
     }
 
     private companion object {

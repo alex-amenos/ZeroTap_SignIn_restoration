@@ -49,8 +49,8 @@ fun LogPanel(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("Logs en vivo (${logs.size})", style = MaterialTheme.typography.titleSmall)
-                TextButton(onClick = onClear) { Text("Limpiar") }
+                Text("Live logs (${logs.size})", style = MaterialTheme.typography.titleSmall)
+                TextButton(onClick = onClear) { Text("Clear") }
             }
             LazyColumn(
                 state = listState,

@@ -53,13 +53,13 @@ fun LoginScreen(
     ) {
         Text("Zero-Tap Sign-In", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Al abrir la app se intenta restaurar la sesión automáticamente con la Restore Credentials API.",
+            "When the app opens, it tries to restore the session automatically with the Restore Credentials API.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
         if (state.isRestoring) {
             LinearProgressIndicator(Modifier.fillMaxWidth())
-            Text("Intentando Zero-Tap…", style = MaterialTheme.typography.labelLarge)
+            Text("Trying Zero-Tap…", style = MaterialTheme.typography.labelLarge)
         }
         state.restoreNote?.let {
             Text(it, color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
@@ -68,8 +68,8 @@ fun LoginScreen(
         OutlinedTextField(
             value = state.serverUrl,
             onValueChange = { onIntent(AuthIntent.ServerUrlChanged(it)) },
-            label = { Text("URL del servidor local") },
-            supportingText = { Text("Emulador: http://10.0.2.2:8080 · USB: adb reverse + http://localhost:8080") },
+            label = { Text("Local server URL") },
+            supportingText = { Text("Emulator: http://10.0.2.2:8080 · USB: adb reverse + http://localhost:8080") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -77,14 +77,14 @@ fun LoginScreen(
         OutlinedTextField(
             value = state.username,
             onValueChange = { onIntent(AuthIntent.UsernameChanged(it)) },
-            label = { Text("Usuario") },
+            label = { Text("Username") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = state.password,
             onValueChange = { onIntent(AuthIntent.PasswordChanged(it)) },
-            label = { Text("Contraseña") },
+            label = { Text("Password") },
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -94,13 +94,13 @@ fun LoginScreen(
             onClick = { onIntent(AuthIntent.SignInClicked) },
             enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (state.isSigningIn) "Entrando…" else "Sign In") }
+        ) { Text(if (state.isSigningIn) "Signing in…" else "Sign In") }
 
         OutlinedButton(
             onClick = { onIntent(AuthIntent.RetryZeroTapClicked) },
             enabled = !state.isBusy,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Reintentar Zero-Tap") }
+        ) { Text("Retry Zero-Tap") }
 
         LogPanel(logs = state.logs, onClear = { onIntent(AuthIntent.ClearLogsClicked) })
     }
@@ -110,6 +110,6 @@ fun LoginScreen(
 @Composable
 private fun LoginScreenPreview() {
     ZeroTapTheme {
-        LoginScreen(state = AuthState(isRestoring = false, restoreNote = "Zero-Tap: no hay Restore Credential."), onIntent = {})
+        LoginScreen(state = AuthState(isRestoring = false, restoreNote = "Zero-Tap: no Restore Credential."), onIntent = {})
     }
 }

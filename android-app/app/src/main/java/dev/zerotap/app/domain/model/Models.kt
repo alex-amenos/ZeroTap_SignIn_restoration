@@ -29,18 +29,18 @@ data class LogEntry(
 
 /** Typed network and CredentialManager errors (propagated inside kotlin.Result). */
 sealed class AuthError(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    class Network(cause: Throwable) : AuthError("Sin conexión con el servidor: ${cause.message}", cause)
-    class Server(val code: Int, val body: String) : AuthError("Servidor respondió $code: $body")
+    class Network(cause: Throwable) : AuthError("Cannot reach the server: ${cause.message}", cause)
+    class Server(val code: Int, val body: String) : AuthError("Server responded $code: $body")
 
     /** No Restore Credential on this device (NoCredentialException). */
-    class NoRestoreCredential : AuthError("No hay Restore Credential en este dispositivo")
+    class NoRestoreCredential : AuthError("No Restore Credential on this device")
 
     /** No suitable Google Play services (<24.22) or provider unavailable. */
     class CredentialUnavailable(cause: Throwable) :
-        AuthError("Credential Manager / Play services no disponible: ${cause.message}", cause)
+        AuthError("Credential Manager / Play services unavailable: ${cause.message}", cause)
 
     class Credential(cause: Throwable) :
-        AuthError("Error de CredentialManager (${cause::class.java.simpleName}): ${cause.message}", cause)
+        AuthError("CredentialManager error (${cause::class.java.simpleName}): ${cause.message}", cause)
 
-    class Unknown(cause: Throwable) : AuthError("Error inesperado: ${cause.message}", cause)
+    class Unknown(cause: Throwable) : AuthError("Unexpected error: ${cause.message}", cause)
 }

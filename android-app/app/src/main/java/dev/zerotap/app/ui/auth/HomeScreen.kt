@@ -51,14 +51,14 @@ fun HomeScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Autenticado ✔", style = MaterialTheme.typography.headlineMedium)
+        Text("Signed in ✔", style = MaterialTheme.typography.headlineMedium)
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 InfoRow("username", session.username)
                 InfoRow("userId", session.userId)
                 InfoRow("sessionToken", session.sessionToken)
-                InfoRow("método", session.authMethod.name)
+                InfoRow("method", session.authMethod.name)
             }
         }
 
@@ -67,13 +67,13 @@ fun HomeScreen(
         OutlinedButton(
             onClick = { onIntent(AuthIntent.SimulateSessionLossClicked) },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Simular pérdida de sesión local") }
+        ) { Text("Simulate local session loss") }
 
         Button(
             onClick = { onIntent(AuthIntent.LogoutClicked) },
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Cerrar sesión (Logout completo)") }
+        ) { Text("Sign out (full logout)") }
     }
 }
 
