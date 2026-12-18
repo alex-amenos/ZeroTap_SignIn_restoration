@@ -152,6 +152,8 @@ android-app/app/src/main/java/dev/zerotap/app/
 └── backup/    ZeroTapBackupAgent (background restore)
 ```
 
+Diagrams of the app and the server: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ### Server code layout
 
 The server (`local-server/src/main/kotlin/dev/zerotap/server/`) is split into layers. Inner layers never import Ktor.
