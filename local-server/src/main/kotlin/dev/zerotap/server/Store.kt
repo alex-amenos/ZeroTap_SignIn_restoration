@@ -48,7 +48,7 @@ class InMemoryStore {
         }
         val user = usersById.getValue(userId)
         if (user.passwordSha256 != hash) {
-            throw ApiException(io.ktor.http.HttpStatusCode.Unauthorized, "bad_credentials", "Contraseña incorrecta")
+            throw ApiException(io.ktor.http.HttpStatusCode.Unauthorized, "bad_credentials", "Wrong password")
         }
         return user
     }

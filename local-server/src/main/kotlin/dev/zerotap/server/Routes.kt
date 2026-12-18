@@ -29,7 +29,7 @@ private fun ApplicationCall.bearerToken(): String? =
 
 private fun ApplicationCall.requireUser(store: InMemoryStore): User =
     store.userForToken(bearerToken())
-        ?: throw ApiException(HttpStatusCode.Unauthorized, "unauthorized", "Falta Authorization: Bearer <sessionToken> válido")
+        ?: throw ApiException(HttpStatusCode.Unauthorized, "unauthorized", "Missing or invalid Authorization: Bearer <sessionToken>")
 
 private fun mask(token: String) = if (token.length > 12) token.take(10) + "…" else token
 
@@ -49,7 +49,7 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
             val req = call.receive<LoginRequest>()
             call.say("   → login username='${req.username}'")
             if (req.username.isBlank() || req.password.isBlank()) {
-                throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "username y password son obligatorios")
+                throw ApiException(HttpStatusCode.BadRequest, "invalid_request", "username and password are required")
             }
             val user = store.loginOrCreate(req.username, req.password)
             val token = store.newSession(user.userId)
@@ -103,10 +103,10 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
             val parsed = WebAuthn.parseRegistration(req.registrationResponseJson)
             val issued = store.consumeChallenge(parsed.clientData.challenge, ChallengePurpose.REGISTRATION)
             if (issued == null || issued.userId != user.userId) {
-                throw ApiException(HttpStatusCode.BadRequest, "invalid_challenge", "Challenge desconocido, caducado o ya usado")
+                throw ApiException(HttpStatusCode.BadRequest, "invalid_challenge", "Challenge unknown, expired or already used")
             }
             if (parsed.clientData.type != "webauthn.create") {
-                throw ApiException(HttpStatusCode.BadRequest, "invalid_type", "clientData.type debe ser webauthn.create")
+                throw ApiException(HttpStatusCode.BadRequest, "invalid_type", "clientData.type must be webauthn.create")
             }
 
             store.saveCredential(
@@ -143,23 +143,23 @@ fun Route.authRoutes(store: InMemoryStore, config: ServerConfig) {
 
             val a = WebAuthn.parseAssertion(req.authenticationResponseJson)
             val issued = store.consumeChallenge(a.clientData.challenge, ChallengePurpose.AUTHENTICATION)
-                ?: throw ApiException(HttpStatusCode.BadRequest, "invalid_challenge", "Challenge desconocido, caducado o ya usado")
+                ?: throw ApiException(HttpStatusCode.BadRequest, "invalid_challenge", "Challenge unknown, expired or already used")
             check(issued.purpose == ChallengePurpose.AUTHENTICATION)
             if (a.clientData.type != "webauthn.get") {
-                throw ApiException(HttpStatusCode.BadRequest, "invalid_type", "clientData.type debe ser webauthn.get")
+                throw ApiException(HttpStatusCode.BadRequest, "invalid_type", "clientData.type must be webauthn.get")
             }
 
             val cred = store.credential(a.credentialId)
-                ?: throw ApiException(HttpStatusCode.Unauthorized, "unknown_credential", "credentialId no registrado (¿/auth/reset?)")
+                ?: throw ApiException(HttpStatusCode.Unauthorized, "unknown_credential", "credentialId not registered (was /auth/reset called?)")
             val user = store.user(cred.userId)
-                ?: throw ApiException(HttpStatusCode.Unauthorized, "unknown_user", "Usuario inexistente")
+                ?: throw ApiException(HttpStatusCode.Unauthorized, "unknown_user", "User does not exist")
             if (a.userHandle != null && a.userHandle != cred.userId) {
-                throw ApiException(HttpStatusCode.Unauthorized, "user_mismatch", "userHandle no coincide con el usuario de la credencial")
+                throw ApiException(HttpStatusCode.Unauthorized, "user_mismatch", "userHandle does not match the credential's user")
             }
 
             val verification = if (cred.publicKeySpki != null) {
                 if (!WebAuthn.verifyAssertionSignature(cred.publicKeySpki, a)) {
-                    throw ApiException(HttpStatusCode.Unauthorized, "bad_signature", "Firma de la aserción inválida")
+                    throw ApiException(HttpStatusCode.Unauthorized, "bad_signature", "Invalid assertion signature")
                 }
                 "SIGNATURE_VERIFIED"
             } else {

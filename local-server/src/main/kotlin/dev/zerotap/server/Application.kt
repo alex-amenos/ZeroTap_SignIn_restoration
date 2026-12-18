@@ -50,11 +50,11 @@ fun Application.module() {
         }
         exception<BadRequestException> { call, e ->
             call.application.environment.log.warn("   ✗ 400 bad_request: ${e.message}")
-            call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", e.message ?: "Petición inválida"))
+            call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", e.message ?: "Invalid request"))
         }
         exception<Throwable> { call, e ->
             call.application.environment.log.error("   ✗ 500", e)
-            call.respond(HttpStatusCode.InternalServerError, ErrorResponse("internal_error", e.message ?: "Error interno"))
+            call.respond(HttpStatusCode.InternalServerError, ErrorResponse("internal_error", e.message ?: "Internal error"))
         }
     }
 

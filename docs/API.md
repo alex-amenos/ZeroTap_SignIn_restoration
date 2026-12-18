@@ -376,14 +376,14 @@ Every error uses the same shape:
 ```json
 {
     "error": "bad_credentials",
-    "message": "Contraseña incorrecta"
+    "message": "Wrong password"
 }
 ```
 
 | Field | Meaning |
 |---|---|
 | `error` | Stable machine-readable code (the tables above). Match on this. |
-| `message` | Human-readable text. **Currently written in Spanish** and may change, so don't match on it. |
+| `message` | Human-readable text. May change between versions, so don't match on it. |
 
 Two codes can appear on any endpoint:
 

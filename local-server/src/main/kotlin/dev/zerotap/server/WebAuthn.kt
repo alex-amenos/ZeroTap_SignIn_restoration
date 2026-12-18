@@ -58,20 +58,20 @@ object WebAuthn {
 
     fun parseRegistration(responseJson: String): ParsedRegistration {
         val root = parseObject(responseJson)
-        val response = root["response"]?.jsonObject ?: bad("Falta 'response' en registrationResponseJson")
-        val id = root.str("id") ?: root.str("rawId") ?: bad("Falta 'id' (credentialId)")
-        val clientData = parseClientData(response.str("clientDataJSON") ?: bad("Falta response.clientDataJSON"))
+        val response = root["response"]?.jsonObject ?: bad("Missing 'response' in registrationResponseJson")
+        val id = root.str("id") ?: root.str("rawId") ?: bad("Missing 'id' (credentialId)")
+        val clientData = parseClientData(response.str("clientDataJSON") ?: bad("Missing response.clientDataJSON"))
         val spki = response.str("publicKey")?.let { runCatching { unb64(it) }.getOrNull() }
         return ParsedRegistration(id, clientData, spki)
     }
 
     fun parseAssertion(responseJson: String): ParsedAssertion {
         val root = parseObject(responseJson)
-        val response = root["response"]?.jsonObject ?: bad("Falta 'response' en authenticationResponseJson")
-        val id = root.str("id") ?: root.str("rawId") ?: bad("Falta 'id' (credentialId)")
-        val clientData = parseClientData(response.str("clientDataJSON") ?: bad("Falta response.clientDataJSON"))
-        val authData = unb64(response.str("authenticatorData") ?: bad("Falta response.authenticatorData"))
-        val signature = unb64(response.str("signature") ?: bad("Falta response.signature"))
+        val response = root["response"]?.jsonObject ?: bad("Missing 'response' in authenticationResponseJson")
+        val id = root.str("id") ?: root.str("rawId") ?: bad("Missing 'id' (credentialId)")
+        val clientData = parseClientData(response.str("clientDataJSON") ?: bad("Missing response.clientDataJSON"))
+        val authData = unb64(response.str("authenticatorData") ?: bad("Missing response.authenticatorData"))
+        val signature = unb64(response.str("signature") ?: bad("Missing response.signature"))
         val userHandle = response.str("userHandle")?.let { String(unb64(it), Charsets.UTF_8) }
         return ParsedAssertion(id, clientData, authData, signature, userHandle)
     }
@@ -91,11 +91,11 @@ object WebAuthn {
     }
 
     private fun parseClientData(b64Json: String): ClientData {
-        val raw = try { unb64(b64Json) } catch (e: IllegalArgumentException) { bad("clientDataJSON no es base64url") }
+        val raw = try { unb64(b64Json) } catch (e: IllegalArgumentException) { bad("clientDataJSON is not base64url") }
         val obj = parseObject(String(raw, Charsets.UTF_8))
         return ClientData(
-            type = obj.str("type") ?: bad("clientDataJSON sin 'type'"),
-            challenge = obj.str("challenge") ?: bad("clientDataJSON sin 'challenge'"),
+            type = obj.str("type") ?: bad("clientDataJSON has no 'type'"),
+            challenge = obj.str("challenge") ?: bad("clientDataJSON has no 'challenge'"),
             origin = obj.str("origin"),
             raw = raw,
         )
@@ -104,7 +104,7 @@ object WebAuthn {
     private fun parseObject(text: String): JsonObject = try {
         json.parseToJsonElement(text).jsonObject
     } catch (e: Exception) {
-        bad("JSON inválido")
+        bad("Invalid JSON")
     }
 
     private fun JsonObject.str(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
