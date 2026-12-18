@@ -1,15 +1,23 @@
 package dev.zerotap.server
 
-import io.ktor.http.HttpStatusCode
+import dev.zerotap.server.api.authRoutes
+import dev.zerotap.server.api.debugRoutes
+import dev.zerotap.server.api.installErrorHandling
+import dev.zerotap.server.config.ServerConfig
+import dev.zerotap.server.data.InMemoryChallengeRepository
+import dev.zerotap.server.data.InMemoryCredentialRepository
+import dev.zerotap.server.data.InMemorySessionRepository
+import dev.zerotap.server.data.InMemoryUserRepository
+import dev.zerotap.server.domain.service.AuthService
+import dev.zerotap.server.domain.service.DebugService
+import dev.zerotap.server.domain.service.RestoreCredentialService
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.engine.embeddedServer
 import io.ktor.server.netty.Netty
-import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.httpMethod
 import io.ktor.server.request.uri
 import io.ktor.server.response.respond
@@ -30,7 +38,17 @@ fun main() {
 
 fun Application.module() {
     val config = ServerConfig.fromEnv()
-    val store = InMemoryStore()
+
+    // Data layer
+    val users = InMemoryUserRepository()
+    val sessions = InMemorySessionRepository()
+    val credentials = InMemoryCredentialRepository()
+    val challenges = InMemoryChallengeRepository()
+
+    // Domain layer
+    val authService = AuthService(users, sessions)
+    val restoreService = RestoreCredentialService(users, sessions, credentials, challenges, config)
+    val debugService = DebugService(users, sessions, credentials, challenges)
 
     install(ContentNegotiation) {
         json(Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true })
@@ -43,26 +61,15 @@ fun Application.module() {
         }
     }
 
-    install(StatusPages) {
-        exception<ApiException> { call, e ->
-            call.application.environment.log.warn("   ✗ ${e.status.value} ${e.code}: ${e.message}")
-            call.respond(e.status, ErrorResponse(e.code, e.message))
-        }
-        exception<BadRequestException> { call, e ->
-            call.application.environment.log.warn("   ✗ 400 bad_request: ${e.message}")
-            call.respond(HttpStatusCode.BadRequest, ErrorResponse("bad_request", e.message ?: "Invalid request"))
-        }
-        exception<Throwable> { call, e ->
-            call.application.environment.log.error("   ✗ 500", e)
-            call.respond(HttpStatusCode.InternalServerError, ErrorResponse("internal_error", e.message ?: "Internal error"))
-        }
-    }
+    installErrorHandling()
 
+    // HTTP layer
     routing {
         get("/") {
             call.respond(mapOf("service" to "zerotap-local-server", "status" to "ok", "rpId" to config.rpId))
         }
-        authRoutes(store, config)
+        authRoutes(authService, restoreService)
+        debugRoutes(debugService)
     }
 
     environment.log.info("ZeroTap local server ready — rpId='${config.rpId}'. Emulator: http://10.0.2.2:8080")

@@ -152,6 +152,19 @@ android-app/app/src/main/java/dev/zerotap/app/
 └── backup/    ZeroTapBackupAgent (background restore)
 ```
 
+### Server code layout
+
+The server (`local-server/src/main/kotlin/dev/zerotap/server/`) is split into layers. Inner layers never import Ktor.
+
+```
+Application.kt   entry point: builds the repositories and services, installs plugins, mounts routes
+├── api/         HTTP layer: routes, DTOs (api/dto), error handling (DomainError → status + JSON)
+├── domain/      model/ (User, StoredCredential, ...), repository/ (interfaces), service/, DomainError
+├── data/        in-memory repository implementations
+├── webauthn/    WebAuthn JSON parsing and ES256 signature verification
+└── config/      ServerConfig (RP_ID, RP_NAME)
+```
+
 ---
 
 ## Server API
